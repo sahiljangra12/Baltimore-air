@@ -255,3 +255,8 @@ table.src td:first-child{color:var(--text)}
 ul.m{padding-left:18px}ul.m li{margin-bottom:6px}
 ol.refs{margin:0;padding-left:20px;font-size:12.5px;color:var(--muted);line-height:1.55}
 ol.refs li{margin-bottom:7px}
+
+/* monitor map: clean vector basemap, surface blended so streets and labels stay readable */
+#map .leaflet-image-layer.idw{mix-blend-mode:multiply}
+:root:not([data-theme="light"]) #map .leaflet-image-layer.idw{mix-blend-mode:screen}
+#map .leaflet-control-attribution{font:10px var(--sans)!important}

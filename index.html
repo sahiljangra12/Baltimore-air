@@ -11,7 +11,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
-<link rel="stylesheet" href="assets/style.css?v=11">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" crossorigin="">
+<link rel="stylesheet" href="assets/style.css?v=12">
 <script>try{const t=localStorage.getItem('ba-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 </head>
 <body>
@@ -238,7 +239,7 @@
           <tr><td><b>MODIS combined aerosol optical depth</b></td><td>NASA EOSDIS GIBS (Terra + Aqua)</td><td>Column aerosol optical depth at 550 nm</td><td>Gridded daily</td><td>Daily</td><td>Column total, not surface PM2.5; no retrievals under cloud</td></tr>
           <tr><td><b>TROPOMI tropospheric NO₂</b></td><td>ESA / Copernicus Sentinel-5P, via NASA GIBS</td><td>Tropospheric NO₂ column</td><td>About 5.5 × 3.5 km</td><td>Daily (about 13:30 local overpass)</td><td>Shows traffic and port corridors; a column, not ground level</td></tr>
           <tr><td><b>VIIRS Black Marble</b></td><td>NASA EOSDIS GIBS</td><td>Night-time lights</td><td>About 500 m</td><td>2016 composite</td><td>Proxy for urban density and emission sources</td></tr>
-          <tr><td><b>Basemap and labels</b></td><td>Esri, HERE, Garmin, OpenStreetMap contributors</td><td>Gray canvas; places and boundaries</td><td>Vector tiles</td><td>Static</td><td>Cartographic context only</td></tr>
+          <tr><td><b>Basemaps</b></td><td>OpenFreeMap / OpenMapTiles (OpenStreetMap data); Esri place labels on the satellite panel</td><td>Streets, water, parks, buildings, place names</td><td>Vector tiles rendered with MapLibre GL</td><td>Weekly OpenStreetMap builds</td><td>Cartographic context only</td></tr>
         </tbody>
       </table>
     </div>
@@ -315,7 +316,9 @@
 <div class="toast" id="toast"></div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" crossorigin=""></script>
+<script src="https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.0.22/leaflet-maplibre-gl.js" crossorigin=""></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-<script src="assets/app.js?v=11"></script>
+<script src="assets/app.js?v=12"></script>
 </body>
 </html>

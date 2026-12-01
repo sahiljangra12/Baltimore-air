@@ -363,14 +363,15 @@ $('#monList').addEventListener('click', e => {
 /* ---------------- MAP ---------------- */
 let map, tiles, mkLayer, surf, youMk;
 const MB = [[38.30, -77.90], [40.25, -75.30]];
-const esri = kind => `https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_${document.documentElement.dataset.theme === 'light' ? 'Light' : 'Dark'}_Gray_${kind}/MapServer/tile/{z}/{y}/{x}`;
-function tileUrl() { return esri('Base'); }
-let labelsLayer;
+// Crisp vector basemap (OpenFreeMap / OpenMapTiles, rendered with MapLibre GL); raster fallback if WebGL is unavailable
+const styleUrl = () => `https://tiles.openfreemap.org/styles/${document.documentElement.dataset.theme === 'light' ? 'liberty' : 'dark'}`;
+const MAP_ATTR = '<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> &copy; <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> · Monitors: EPA AirNow';
+function setBasemapStyle() { try { if (tiles && tiles.getMaplibreMap) tiles.getMaplibreMap().setStyle(styleUrl()); } catch (e) {} }
 function initMap() {
   map = L.map('map', { zoomControl: true, attributionControl: true, scrollWheelZoom: false }).setView([39.29, -76.62], 10);
-  tiles = L.tileLayer(tileUrl(), { maxZoom: 16, attribution: 'Basemap &copy; Esri, HERE, Garmin, &copy; OpenStreetMap contributors · Monitors: EPA AirNow · Model: CAMS / Open-Meteo' }).addTo(map);
-  map.createPane('labels'); map.getPane('labels').style.zIndex = 450; map.getPane('labels').style.pointerEvents = 'none';
-  labelsLayer = L.tileLayer(esri('Reference'), { maxZoom: 16, pane: 'labels' }).addTo(map);
+  let gl = false; try { const c = document.createElement('canvas'); gl = !!(window.maplibregl && L.maplibreGL && (c.getContext('webgl2') || c.getContext('webgl'))); } catch (e) {}
+  tiles = gl ? L.maplibreGL({ style: styleUrl(), attribution: MAP_ATTR, interactive: false }).addTo(map)
+    : L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '&copy; OpenStreetMap contributors · Monitors: EPA AirNow' }).addTo(map);
   mkLayer = L.layerGroup().addTo(map);
   map.on('click', e => setLocation(+e.latlng.lat.toFixed(4), +e.latlng.lng.toFixed(4), `Point ${e.latlng.lat.toFixed(3)}, ${e.latlng.lng.toFixed(3)}`));
   map.on('focus', () => map.scrollWheelZoom.enable()); map.on('blur', () => map.scrollWheelZoom.disable());
@@ -425,7 +426,7 @@ function renderMap() {
     m.on('click', () => selectStation(st));
     m.addTo(mkLayer);
   }
-  if (S.surface && pts.length >= 2) surf = L.imageOverlay(idw(pts), MB, { opacity: .3, interactive: false }).addTo(map);
+  if (S.surface && pts.length >= 2) surf = L.imageOverlay(idw(pts), MB, { opacity: .45, interactive: false, className: 'idw' }).addTo(map);
 }
 function idw(pts) {
   const W = 220, H = 200, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
@@ -715,7 +716,7 @@ seg($('#nowSrc'), v => { if (v === 'mon' && !S.mon) { toast('Monitor archive not
 $('#themeBtn').onclick = () => {
   const r = document.documentElement, t = r.dataset.theme === 'light' ? 'dark' : 'light';
   r.dataset.theme = t; themeIcon(); try { localStorage.setItem('ba-theme', t); } catch (e) {}
-  if (tiles) { tiles.setUrl(tileUrl()); labelsLayer.setUrl(esri('Reference')); }
+  setBasemapStyle();
   rerenderAll();
 };
 function rerenderAll() {
