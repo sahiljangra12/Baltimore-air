@@ -901,7 +901,12 @@ async function boot() {
   renderMap(); renderMonList(); renderTicker(); Sat.mark();
   B.ok('map', 'MapLibre · GIBS');
   B.start('model');
-  try { await loadModel(); } catch (e) { B.fail('model', 'retrying in 30 s'); B.finish(window.__afterBoot); toast('Could not reach the forecast model. Retrying in 30 s.'); setTimeout(boot, 30000); return; }
+  let ok = false;
+  for (let a = 0; a < 3 && !ok; a++) {
+    try { await loadModel(); ok = true; }
+    catch (e) { if (a < 2) { const li = document.querySelector('#bootSteps li[data-k="model"] em'); if (li) li.textContent = 'server busy · retry ' + (a + 1) + '/2'; await new Promise(r => setTimeout(r, a ? 4000 : 1500)); } }
+  }
+  if (!ok) { B.fail('model', 'retrying in 30 s'); B.finish(window.__afterBoot); toast('Could not reach the forecast model. Retrying in 30 s.'); setTimeout(boot, 30000); return; }
   B.ok('model', (S.air.t.length / 24 | 0) + ' days hourly');
   B.start('calc'); await new Promise(r => setTimeout(r, 30));
   renderNow(); renderTimeline(); renderPlan(); renderPatterns();
