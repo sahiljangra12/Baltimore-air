@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Baltimore Air — real-time air quality, forecasts &amp; patterns | Sahil Lab</title>
+<meta name="description" content="Live air quality for Baltimore: every EPA/MDE monitor, all six criteria pollutants, a 5-day forecast, best hours to be outside, pollution roses, seasonal patterns and a model-vs-monitor check.">
+<meta property="og:title" content="Baltimore Air — Sahil Lab">
+<meta property="og:description" content="Live monitors, 5-day forecast, all pollutants, patterns and model validation for Baltimore.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='none' stroke='%235ee7ff' stroke-width='4'/%3E%3Ccircle cx='16' cy='16' r='5' fill='%23a78bfa'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<link rel="stylesheet" href="assets/style.css">
+<script>try{const t=localStorage.getItem('ba-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#">
+      <div class="mark"><span>AQ</span></div>
+      <div><b>Baltimore Air</b><small>Sahil Lab</small></div>
+    </a>
+    <nav class="links">
+      <a href="#now">Now</a><a href="#map-sec">Map</a><a href="#timeline">Forecast</a><a href="#plan">Plan</a>
+      <a href="#patterns">Patterns</a><a href="#validate">Model check</a><a href="#region">Region</a><a href="#about">Data</a>
+    </nav>
+    <button class="btn icon-btn" id="themeBtn" title="Toggle light / dark" aria-label="Toggle light or dark mode">◐</button>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="hero-title">
+    <div class="kicker"><span class="dot live"></span>&nbsp; Live · Baltimore, Maryland</div>
+    <h1>What are you <em>breathing</em> right now?</h1>
+    <p>Every regulatory monitor around Baltimore, all six criteria pollutants, a 5-day forecast and three months of patterns, in one place. Monitor data refreshes hourly and the forecast model updates continuously.</p>
+    <div class="loc-row">
+      <span class="pill" id="locPill">📍 Baltimore City</span>
+      <button class="btn" id="geoBtn">Use my location</button>
+      <button class="btn" id="resetLoc">Reset to Baltimore City</button>
+      <span class="pill" id="freshMon"><span class="dot" style="background:var(--faint)"></span>Monitors: loading…</span>
+      <span class="pill" id="freshMod"><span class="dot" style="background:var(--faint)"></span>Model: loading…</span>
+    </div>
+  </div>
+
+  <!-- NOW -->
+  <section id="now" style="padding-top:8px">
+    <div class="hero">
+      <div class="card dial" id="dialCard">
+        <div class="kicker" style="align-self:flex-start">Air Quality Index · now</div>
+        <svg viewBox="0 0 230 230" id="dialSvg"></svg>
+        <div class="advice" id="advice"></div>
+      </div>
+      <div class="right-col">
+        <div class="card">
+          <div class="sec-head" style="margin-bottom:10px"><div><h3>Pollutants</h3><p class="sub" style="margin:0">Sub-index for each pollutant; the highest sets the AQI. <span id="srcNow"></span></p></div>
+            <div class="seg" id="nowSrc"><button class="btn on" data-v="mon">Monitors</button><button class="btn" data-v="mod">Model</button></div></div>
+          <div class="tiles" id="tiles"></div>
+          <div class="wx" id="wx"></div>
+        </div>
+        <div class="card">
+          <h3>Nearest monitors</h3><p class="sub">EPA AirNow · Maryland Dept. of the Environment, DC DOEE · latest hour. Click to view on the map.</p>
+          <div class="mon-list" id="monList"><div class="muted">Loading…</div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MAP -->
+  <section id="map-sec">
+    <div class="sec-head"><div><div class="kicker">Spatial</div><h2>Monitor map with interpolated surface</h2>
+      <p>Each dot is a regulatory monitor coloured by its AQI. The shaded surface is an inverse-distance interpolation between monitors, so read it as indicative only. Use the slider to replay the last 7 days, or click anywhere to move your location.</p></div></div>
+    <div class="map-layout">
+      <div id="map"></div>
+      <div class="card ctrl">
+        <div><label class="t">Layer</label>
+          <div class="seg" id="metricSeg">
+            <button class="btn on" data-v="aqi">Overall AQI</button><button class="btn" data-v="pm25">PM2.5</button>
+            <button class="btn" data-v="o3">Ozone</button><button class="btn" data-v="no2">NO₂</button></div></div>
+        <div><label class="t">Display</label>
+          <div class="seg"><button class="btn on" id="surfBtn">Surface</button><button class="btn" id="hcBtn">High contrast</button><button class="btn" id="lblBtn">Values</button></div></div>
+        <div><label class="t">Time <span class="time-lab" id="timeLab" style="float:right;text-transform:none;letter-spacing:0"></span></label>
+          <input type="range" id="timeSlider" min="0" max="0" value="0">
+          <div class="seg" style="margin-top:8px"><button class="btn" id="playBtn">▶ Play 7 days</button><button class="btn" id="latestBtn">Latest</button></div></div>
+        <div><div class="legend" id="legend"></div><div class="legend-l"><span>0</span><span>50</span><span>100</span><span>150</span><span>200</span><span>300</span><span>500</span></div></div>
+        <div id="stnPanel"><div class="notice">Click a monitor to see its 7-day record.</div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TIMELINE -->
+  <section id="timeline">
+    <div class="sec-head"><div><div class="kicker">Past + Forecast</div><h2>Timeline &amp; 5-day forecast</h2>
+      <p>Hourly model values (CAMS via Open-Meteo) for your location: past days plus a forecast up to five days ahead. The shaded area is the forecast. Turn on "Monitor" to overlay what the nearest monitor actually measured.</p></div></div>
+    <div class="card">
+      <div class="toolbar">
+        <div class="seg" id="polSeg"></div><span class="sp"></span>
+        <div class="seg" id="rangeSeg"><button class="btn" data-v="2">48 h</button><button class="btn on" data-v="12">7d + fcst</button><button class="btn" data-v="30">30 d</button><button class="btn" data-v="97">All 92 d</button></div>
+        <button class="btn on" id="obsBtn">Monitor</button>
+      </div>
+      <div class="chart-box tall"><canvas id="tlChart"></canvas></div>
+      <p class="sub" id="fcSummary" style="margin:10px 0 0"></p>
+    </div>
+  </section>
+
+  <!-- PLAN -->
+  <section id="plan">
+    <div class="sec-head"><div><div class="kicker">Planner</div><h2>Best hours to be outside, next 48 h</h2>
+      <p>Each hour is scored on forecast AQI, UV, rain chance and temperature, counting daylight hours (6 am to 10 pm) only. The outlined cells are the best 2-hour windows for a run, a walk or opening the windows.</p></div></div>
+    <div class="grid" style="grid-template-columns:minmax(0,2fr) minmax(0,1fr)">
+      <div class="card"><h3>Hourly outlook</h3><p class="sub">Colour shows the forecast AQI; ☂ means rain chance ≥ 50%, ☀ means UV ≥ 6.</p>
+        <div class="strip" id="strip"></div><div class="strip-l" id="stripL"></div></div>
+      <div class="card"><h3>Top windows</h3><p class="sub">Ranked by combined score</p><div id="wins" class="ctrl"></div></div>
+    </div>
+  </section>
+
+  <!-- PATTERNS -->
+  <section id="patterns">
+    <div class="sec-head"><div><div class="kicker">Last 92 days</div><h2>Patterns: when and why air gets worse</h2>
+      <p>Three months of hourly model PM2.5 joined with weather, at your location.</p></div></div>
+    <div class="grid g2">
+      <div class="card"><h3>Daily AQI calendar</h3><p class="sub">Daily mean US AQI. Hover a day for its value.</p><div class="cal" id="cal"></div>
+        <div class="scale"><span>Good</span><div class="g" style="background:linear-gradient(90deg,#00e400,#ffff00,#ff7e00,#ff0000)"></div><span>Unhealthy</span></div></div>
+      <div class="card"><h3>Hour × weekday fingerprint</h3><p class="sub">Mean PM2.5 (µg/m³) by local hour and day of week, which shows traffic and nighttime-inversion signatures.</p><div class="hw" id="hw"></div>
+        <div class="scale" id="hwScale"></div></div>
+      <div class="card"><h3>Pollution rose</h3><p class="sub">Mean PM2.5 by the direction the wind blows <i>from</i>. A long petal points toward the upwind sources.</p>
+        <div class="chart-box"><canvas id="roseChart"></canvas></div><p class="sub" id="roseNote" style="margin:8px 0 0"></p></div>
+      <div class="card"><h3>Ventilation effect</h3><p class="sub">Mean PM2.5 against the atmospheric mixing (boundary-layer) height. A shallow mixing layer traps pollution near the ground.</p>
+        <div class="chart-box"><canvas id="blhChart"></canvas></div><p class="sub" id="blhNote" style="margin:8px 0 0"></p></div>
+    </div>
+  </section>
+
+  <!-- VALIDATE -->
+  <section id="validate">
+    <div class="sec-head"><div><div class="kicker">Validation</div><h2>How good is the model? (model vs. monitor)</h2>
+      <p>The forecast model is about 40 km across, so it cannot see neighbourhood-scale sources. Here its hourly PM2.5 is checked against the nearest regulatory monitor over the last 7 days.</p></div></div>
+    <div class="grid" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+      <div class="card"><div class="stats" id="valStats"></div><div class="chart-box short"><canvas id="valScatter"></canvas></div></div>
+      <div class="card"><h3>Hourly comparison</h3><p class="sub" id="valSub"></p><div class="chart-box"><canvas id="valLine"></canvas></div></div>
+    </div>
+  </section>
+
+  <!-- REGION -->
+  <section id="region">
+    <div class="sec-head"><div><div class="kicker">Regional</div><h2>Baltimore vs. the region</h2>
+      <p>Current model AQI and the daily peak forecast for the next three days across the Mid-Atlantic corridor. Smoke and ozone episodes are regional, so watch upwind cities.</p></div></div>
+    <div class="card" style="overflow-x:auto"><table class="reg" id="regTable"><tbody><tr><td class="muted">Loading…</td></tr></tbody></table></div>
+  </section>
+
+  <!-- ABOUT -->
+  <section id="about">
+    <div class="sec-head"><div><div class="kicker">Methods</div><h2>Data, methods &amp; downloads</h2></div></div>
+    <div class="grid g2">
+      <div class="card">
+        <h3>Sources</h3>
+        <p class="sub" style="font-size:13.5px;color:var(--text)">
+          <b>Regulatory monitors.</b> These are U.S. EPA <a href="https://www.airnow.gov" target="_blank" rel="noopener">AirNow</a> hourly observation files, covering Maryland Department of the Environment, DC DOEE and EPA stations within 90 km of Baltimore. An hourly GitHub Action fetches them, keeps a rolling 7-day window and appends every hour to a permanent CSV archive in this repository. The data are preliminary and not quality-assured.<br><br>
+          <b>Forecast &amp; history model.</b> These values come from Copernicus Atmosphere Monitoring Service (CAMS) global atmospheric composition forecasts, served by <a href="https://open-meteo.com/en/docs/air-quality-api" target="_blank" rel="noopener">Open-Meteo</a>. They give hourly pollutants and US AQI, 92 days back and 5 days ahead.<br><br>
+          <b>Weather.</b> Temperature, humidity, wind, rain chance and boundary-layer height come from Open-Meteo weather models.<br><br>
+          <b>AQI.</b> These are U.S. EPA breakpoints, with the 2024 PM2.5 revision (Good ≤ 9.0 µg/m³). Monitor AQIs are as reported by AirNow. Gas concentrations from the model are converted from µg/m³ to ppb at 25 °C.
+        </p>
+        <h3 style="margin-top:14px">Downloads</h3>
+        <div class="seg" style="margin-top:8px">
+          <button class="btn" id="dlModel">Model hourly (CSV)</button>
+          <button class="btn" id="dlMon">Monitors 7 days (CSV)</button>
+          <a class="btn" href="https://github.com/sahiljangra12/baltimore-air/tree/main/data/archive" target="_blank" rel="noopener" style="text-decoration:none">Full monitor archive ↗</a>
+        </div>
+      </div>
+      <div class="card">
+        <h3>AQI categories</h3><p class="sub">What the colours mean</p>
+        <table class="aqi-table" id="aqiTable"></table>
+        <p class="sub" style="margin-top:12px">Limitations: the interpolated surface is based on only a few stations, and the model cannot resolve street-level hot spots such as highways, the port or industrial sites. For health decisions, check official alerts at <a href="https://mde.maryland.gov/programs/air/Pages/index.aspx" target="_blank" rel="noopener">MDE</a> and <a href="https://www.airnow.gov/?city=Baltimore&state=MD" target="_blank" rel="noopener">AirNow</a>. This site builds on the idea of the JHU IDIES Baltimore air-quality dashboard.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer><div class="wrap"><div><b>Baltimore Air</b> · a Sahil Lab project · open data, open code</div>
+  <div><a href="https://github.com/sahiljangra12/baltimore-air" target="_blank" rel="noopener">GitHub</a> · <a href="https://sahiljangra12.github.io" target="_blank" rel="noopener">sahiljangra12.github.io</a></div></div></footer>
+<div class="toast" id="toast"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
