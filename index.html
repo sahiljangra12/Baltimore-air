@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
-<link rel="stylesheet" href="assets/style.css?v=10">
+<link rel="stylesheet" href="assets/style.css?v=11">
 <script>try{const t=localStorage.getItem('ba-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 </head>
 <body>
@@ -24,7 +24,7 @@
     </a>
     <nav class="links">
       <a href="#now">Now</a><a href="#map-sec">Map</a><a href="#timeline">Forecast</a><a href="#plan">Plan</a>
-      <a href="#patterns">Patterns</a><a href="#validate">Model check</a><a href="#region">Region</a><a href="#about">Data</a>
+      <a href="#patterns">Patterns</a><a href="#validate">Model check</a><a href="#region">Region</a><a href="#about">Methods</a>
     </nav>
     <div class="clock" id="clock"></div>
     <button class="btn icon-btn" id="themeBtn" title="Toggle light / dark" aria-label="Toggle light or dark mode">◐</button>
@@ -178,28 +178,134 @@
 
   <!-- ABOUT -->
   <section id="about">
-    <div class="sec-head"><div><div class="kicker"><span class="n">08</span>Methods</div><h2>Data, methods &amp; downloads</h2></div></div>
-    <div class="grid g2">
-      <div class="card">
-        <h3>Sources</h3>
-        <p class="sub" style="font-size:13.5px;color:var(--text)">
-          <b>Regulatory monitors.</b> These are U.S. EPA <a href="https://www.airnow.gov" target="_blank" rel="noopener">AirNow</a> hourly observation files, covering Maryland Department of the Environment, DC DOEE and EPA stations within 90 km of Baltimore. An hourly GitHub Action fetches them, keeps a rolling 7-day window and appends every hour to a permanent CSV archive in this repository. The data are preliminary and not quality-assured.<br><br>
-          <b>Forecast &amp; history model.</b> These values come from Copernicus Atmosphere Monitoring Service (CAMS) global atmospheric composition forecasts, served by <a href="https://open-meteo.com/en/docs/air-quality-api" target="_blank" rel="noopener">Open-Meteo</a>. They give hourly pollutants and US AQI, 92 days back and 5 days ahead.<br><br>
-          <b>Weather.</b> Temperature, humidity, wind, rain chance and boundary-layer height come from Open-Meteo weather models.<br><br>
-          <b>AQI.</b> These are U.S. EPA breakpoints, with the 2024 PM2.5 revision (Good ≤ 9.0 µg/m³). Monitor AQIs are as reported by AirNow. Gas concentrations from the model are converted from µg/m³ to ppb at 25 °C.
-        </p>
-        <h3 style="margin-top:14px">Downloads</h3>
-        <div class="seg" style="margin-top:8px">
+    <div class="sec-head"><div><div class="kicker"><span class="n">08</span>Methodology</div><h2>How this dashboard works: data, models and sources</h2>
+      <p>How every number on this page is produced: the data pipeline, each source and its resolution, the algorithms and equations behind each panel, how the forecast is validated, and what the method cannot tell you.</p></div></div>
+
+    <!-- A. architecture -->
+    <div class="card">
+      <h3>A · System architecture</h3><p class="sub">Two paths feed the page. Regulatory monitor data are archived server-side by an hourly job, and model, weather and satellite data are requested by the browser at load.</p>
+      <div class="arch" role="img" aria-label="Data pipeline diagram">
+        <svg viewBox="0 0 1200 330" preserveAspectRatio="xMidYMid meet">
+          <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="a-arrow"/></marker></defs>
+          <g class="a-col"><text x="20" y="22" class="a-h">SOURCES</text></g>
+          <g class="a-col"><text x="430" y="22" class="a-h">PROCESSING</text></g>
+          <g class="a-col"><text x="830" y="22" class="a-h">ANALYSIS (IN BROWSER)</text></g>
+          <!-- sources -->
+          <g class="a-box"><rect x="20" y="40" width="300" height="56"/><text x="34" y="63" class="a-t">EPA AirNow · HourlyAQObs</text><text x="34" y="83" class="a-s">27 regulatory monitors · hourly · no key</text></g>
+          <g class="a-box"><rect x="20" y="112" width="300" height="56"/><text x="34" y="135" class="a-t">CAMS global forecast (Open-Meteo)</text><text x="34" y="155" class="a-s">0.4° · −92 d to +5 d · 6 pollutants + AQI</text></g>
+          <g class="a-box"><rect x="20" y="184" width="300" height="56"/><text x="34" y="207" class="a-t">Weather models (Open-Meteo)</text><text x="34" y="227" class="a-s">wind · T · RH · rain · boundary layer</text></g>
+          <g class="a-box"><rect x="20" y="256" width="300" height="56"/><text x="34" y="279" class="a-t">NASA GIBS (WMTS tiles)</text><text x="34" y="299" class="a-s">VIIRS · MODIS AOD · TROPOMI NO₂</text></g>
+          <!-- processing -->
+          <g class="a-box hl"><rect x="430" y="40" width="300" height="56"/><text x="444" y="63" class="a-t">GitHub Actions · hourly at :37</text><text x="444" y="83" class="a-s">scripts/fetch_airnow.py · 90 km filter</text></g>
+          <g class="a-box"><rect x="430" y="120" width="145" height="64"/><text x="442" y="143" class="a-t">stations_7d.json</text><text x="442" y="163" class="a-s">rolling 168 h</text></g>
+          <g class="a-box"><rect x="585" y="120" width="145" height="64"/><text x="597" y="143" class="a-t">archive/*.csv</text><text x="597" y="163" class="a-s">permanent, monthly</text></g>
+          <g class="a-box"><rect x="430" y="208" width="300" height="56"/><text x="444" y="231" class="a-t">Unit conversion &amp; time alignment</text><text x="444" y="251" class="a-s">µg/m³ → ppb · UTC ↔ America/New_York</text></g>
+          <!-- analysis -->
+          <g class="a-box"><rect x="830" y="40" width="160" height="44"/><text x="842" y="67" class="a-t">AQI &amp; sub-indices</text></g>
+          <g class="a-box"><rect x="1010" y="40" width="170" height="44"/><text x="1022" y="67" class="a-t">IDW surface</text></g>
+          <g class="a-box"><rect x="830" y="98" width="160" height="44"/><text x="842" y="125" class="a-t">Forecast timeline</text></g>
+          <g class="a-box"><rect x="1010" y="98" width="170" height="44"/><text x="1022" y="125" class="a-t">Outdoor planner</text></g>
+          <g class="a-box"><rect x="830" y="156" width="160" height="44"/><text x="842" y="183" class="a-t">Pattern analysis</text></g>
+          <g class="a-box"><rect x="1010" y="156" width="170" height="44"/><text x="1022" y="183" class="a-t">Model validation</text></g>
+          <g class="a-box"><rect x="830" y="214" width="350" height="44"/><text x="842" y="241" class="a-t">Satellite context · regional comparison</text></g>
+          <g class="a-box hl"><rect x="830" y="272" width="350" height="44"/><text x="842" y="299" class="a-t">Dashboard · CSV export</text></g>
+          <!-- arrows -->
+          <g class="a-line">
+            <path d="M320,68 H430" marker-end="url(#ah)"/>
+            <path d="M505,96 V120" marker-end="url(#ah)"/><path d="M655,96 V120" marker-end="url(#ah)"/>
+            <path d="M502,184 V208" marker-end="url(#ah)"/>
+            <path d="M320,140 H380 V236 H430" marker-end="url(#ah)"/>
+            <path d="M320,212 H380" />
+            <path d="M730,236 H790 V62 H830" marker-end="url(#ah)"/>
+            <path d="M790,120 H830" marker-end="url(#ah)"/><path d="M790,178 H830" marker-end="url(#ah)"/>
+            <path d="M320,284 H790 V236 H830" marker-end="url(#ah)"/>
+            <path d="M1005,258 V272" marker-end="url(#ah)"/>
+          </g>
+        </svg>
+      </div>
+    </div>
+
+    <!-- B. sources -->
+    <div class="card" style="margin-top:14px;overflow-x:auto">
+      <h3>B · Data sources</h3><p class="sub">Every input, with its spatial and temporal resolution and how often it is refreshed.</p>
+      <table class="src">
+        <thead><tr><th>Dataset</th><th>Provider</th><th>Variables used</th><th>Resolution</th><th>Refresh</th><th>Notes</th></tr></thead>
+        <tbody>
+          <tr><td><b>AirNow Hourly AQ Obs</b></td><td>U.S. EPA, with Maryland Dept. of the Environment, DC DOEE</td><td>PM2.5, PM10, O₃, NO₂, CO, SO₂ concentrations; NowCast AQI for O₃, PM2.5, PM10; hourly AQI for NO₂</td><td>Point monitors; 27 sites within 90 km</td><td>Hourly (file posted about 35 min past the hour)</td><td>Preliminary, not quality-assured; regulatory data are finalised later in EPA AQS</td></tr>
+          <tr><td><b>CAMS global atmospheric composition forecast</b></td><td>ECMWF / Copernicus, served by Open-Meteo</td><td>PM2.5, PM10, O₃, NO₂, SO₂, CO, dust, UV index, US AQI and sub-indices</td><td>0.4° (about 45 km), 3-hourly, interpolated to hourly</td><td>Every 12 h; 5-day forecast; 92 days of history</td><td>Assimilates satellite retrievals; no local bias correction is applied here</td></tr>
+          <tr><td><b>Numerical weather models</b></td><td>Open-Meteo (best-match blend of national models)</td><td>2 m temperature, relative humidity, 10 m wind, rain probability, boundary-layer height</td><td>1 to 13 km by model, hourly</td><td>Hourly</td><td>Used for the pollution rose, ventilation analysis and the planner</td></tr>
+          <tr><td><b>VIIRS corrected reflectance (true colour)</b></td><td>NASA EOSDIS GIBS (NOAA-20)</td><td>True-colour imagery</td><td>About 250 to 375 m</td><td>Daily (previous day shown)</td><td>Context for smoke plumes and cloud</td></tr>
+          <tr><td><b>MODIS combined aerosol optical depth</b></td><td>NASA EOSDIS GIBS (Terra + Aqua)</td><td>Column aerosol optical depth at 550 nm</td><td>Gridded daily</td><td>Daily</td><td>Column total, not surface PM2.5; no retrievals under cloud</td></tr>
+          <tr><td><b>TROPOMI tropospheric NO₂</b></td><td>ESA / Copernicus Sentinel-5P, via NASA GIBS</td><td>Tropospheric NO₂ column</td><td>About 5.5 × 3.5 km</td><td>Daily (about 13:30 local overpass)</td><td>Shows traffic and port corridors; a column, not ground level</td></tr>
+          <tr><td><b>VIIRS Black Marble</b></td><td>NASA EOSDIS GIBS</td><td>Night-time lights</td><td>About 500 m</td><td>2016 composite</td><td>Proxy for urban density and emission sources</td></tr>
+          <tr><td><b>Basemap and labels</b></td><td>Esri, HERE, Garmin, OpenStreetMap contributors</td><td>Gray canvas; places and boundaries</td><td>Vector tiles</td><td>Static</td><td>Cartographic context only</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- C. models -->
+    <div class="grid g2" style="margin-top:14px">
+      <div class="card"><h3>C1 · Air Quality Index</h3><p class="sub">EPA piecewise-linear index (AQI Technical Assistance Document; 2024 PM2.5 revision, in force from 6 May 2024).</p>
+        <div class="eq">I<sub>p</sub> = (I<sub>hi</sub> − I<sub>lo</sub>) / (BP<sub>hi</sub> − BP<sub>lo</sub>) · (C<sub>p</sub> − BP<sub>lo</sub>) + I<sub>lo</sub><br>AQI = max<sub>p</sub> I<sub>p</sub></div>
+        <p class="m">C<sub>p</sub> is the concentration of pollutant p, and BP are the breakpoints that bracket it. PM2.5 Good is 0 to 9.0 µg/m³. <b>Monitors:</b> AirNow reports the NowCast AQI, a weighted 12-hour average that tracks fast changes, for O₃, PM2.5 and PM10, and an hourly AQI for NO₂. <b>Model:</b> rolling averages of 24 h for PM, 8 h for CO, the higher of 1 h and 8 h for O₃, the higher of 1 h and 24 h for SO₂, and 1 h for NO₂. The overall index is the highest sub-index. The headline uses PM2.5, O₃, NO₂ and PM10.</p></div>
+      <div class="card"><h3>C2 · Unit conversion</h3><p class="sub">The model reports gases in µg/m³; monitors and AQI breakpoints use ppb or ppm.</p>
+        <div class="eq">ppb = µg/m³ × 24.45 / M &nbsp;&nbsp;(25 °C, 1 atm)<br>M: O₃ 48.00 · NO₂ 46.01 · SO₂ 64.07 · CO 28.01 g/mol<br>CO (ppm) = ppb / 1000</div>
+        <p class="m">The fixed reference temperature introduces an error of about ±5% compared with ambient conditions in Baltimore winter and summer. That is small next to the model error measured in C5.</p></div>
+      <div class="card"><h3>C3 · Spatial interpolation (map surface)</h3><p class="sub">Inverse-distance weighting (Shepard, 1968) of the monitor AQI at the selected hour.</p>
+        <div class="eq">Ẑ(x) = Σ<sub>i</sub> w<sub>i</sub> z<sub>i</sub> / Σ<sub>i</sub> w<sub>i</sub>, &nbsp; w<sub>i</sub> = 1 / (d<sub>i</sub>² + 1 km²)<br>d: equirectangular, 1° lat = 111 km, 1° lon = 86 km (39° N)<br>opacity = clamp(1 − (d<sub>min</sub> − 20 km) / 45 km, 0, 1)</div>
+        <p class="m">It is evaluated on a 220 × 200 grid over the 90 km study area and redrawn each hour of the 7-day replay. The surface fades out where the nearest monitor is far away. IDW gives no uncertainty estimate and ignores wind, terrain and emissions, so it is shown as indicative only.</p></div>
+      <div class="card"><h3>C4 · Forecast model</h3><p class="sub">CAMS global atmospheric composition forecast from ECMWF (Copernicus Atmosphere Monitoring Service).</p>
+        <p class="m">CAMS couples the ECMWF weather model with atmospheric chemistry and aerosol modules. It assimilates satellite retrievals of aerosol optical depth and of trace gases including O₃, NO₂, SO₂ and CO. Forecasts are issued twice daily at a 0.4° grid (about 45 km). Open-Meteo interpolates its 3-hourly fields to hourly values and computes the US AQI. At that grid size one cell covers most of Baltimore City, so <b>the model represents regional background air</b>. It cannot resolve near-road NO₂, port emissions or neighbourhood hot spots. That is why monitor readings take priority in the headline whenever they are available.</p></div>
+      <div class="card"><h3>C5 · Validation (model vs. monitor)</h3><p class="sub">Hourly PM2.5 from the model, compared with the nearest regulatory PM2.5 monitor over the last 168 h.</p>
+        <div class="eq">r = cov(M, O) / (σ<sub>M</sub> σ<sub>O</sub>)<br>bias = (1/n) Σ (M<sub>t</sub> − O<sub>t</sub>)<br>RMSE = √[(1/n) Σ (M<sub>t</sub> − O<sub>t</sub>)²]</div>
+        <p class="m">AirNow hour H is the average from H:00 to H:59, so it is paired with the model value valid at H+1. Only hours where both values exist are used, and the count is reported as n. The statistics refresh automatically. A persistent positive bias means the model overestimates local PM2.5.</p></div>
+      <div class="card"><h3>C6 · Outdoor activity planner</h3><p class="sub">Rule-based score for each hour; lower is better.</p>
+        <div class="eq">S<sub>h</sub> = AQI<sub>h</sub> + 8·max(0, UV<sub>h</sub> − 5)·[UV ≥ 6] + R<sub>h</sub> + T<sub>h</sub><br>R = 45 if P(rain) ≥ 50%, else 0.3·P(rain)<br>T = 1.2·(32 − t) if t &lt; 32 °F; 3·(t − 88) if t &gt; 88 °F</div>
+        <p class="m">Only hours from 06:00 to 22:00 local time over the next 48 h are scored. Windows are pairs of consecutive hours, ranked by mean score, and the top three that do not overlap (at least 3 h apart) are highlighted. The weights are heuristic and chosen for interpretability; they are not fitted to health outcomes.</p></div>
+      <div class="card"><h3>C7 · Pattern analysis (92 days)</h3><p class="sub">Descriptive statistics on hourly model PM2.5 joined to hourly weather at the same location and time.</p>
+        <p class="m"><b>Calendar:</b> the daily mean US AQI for each local day. <b>Hour × weekday fingerprint:</b> mean PM2.5 for each (weekday, local hour) cell, which shows commuting peaks and night-time inversions. <b>Pollution rose:</b> 10 m wind direction (the direction it blows from) grouped into 16 sectors of 22.5°, excluding calms under 1 mph, with mean PM2.5 per sector, which points toward upwind source regions. <b>Ventilation:</b> mean PM2.5 in boundary-layer-height bins (0–200, 200–400 … 2000+ m), which shows how shallow mixing layers trap emissions. All are associations, not causal estimates.</p></div>
+      <div class="card"><h3>C8 · Monitor data pipeline</h3><p class="sub">A standard-library Python job (<span class="mono">scripts/fetch_airnow.py</span>) run by GitHub Actions every hour.</p>
+        <p class="m">The job:</p><ul class="m"><li>Lists the hours in the last 168 h that have not yet been stored.</li><li>Downloads each AirNow <span class="mono">HourlyAQObs_YYYYMMDDHH.dat</span> file (UTC).</li><li>Keeps stations within 90 km of City Hall (39.2904° N, 76.6122° W), using haversine distance.</li><li>Writes a rolling 7-day JSON file for the page.</li><li>Appends new rows to monthly CSV files, de-duplicated on (hour, AQS site ID).</li></ul><p class="m">Files that have not been published yet are retried for up to 12 h. AirNow missing-value sentinels (≤ −900) are dropped. Over time the archive becomes an independent, versioned record of Baltimore air quality.</p></div>
+    </div>
+
+    <!-- D. limitations + E. reproducibility -->
+    <div class="grid g2" style="margin-top:14px">
+      <div class="card"><h3>D · Limitations and uncertainty</h3>
+        <ul class="m">
+          <li><b>Preliminary data:</b> AirNow values are unvalidated and can be revised or removed. Use EPA AQS for regulatory analysis.</li>
+          <li><b>Sparse network:</b> only a few sites measure each pollutant within the city, so the interpolated surface misses local gradients.</li>
+          <li><b>Coarse model:</b> at 45 km the model gives the regional background. It typically misses near-road and industrial peaks and, as C5 shows, can be biased.</li>
+          <li><b>Satellite columns:</b> AOD and NO₂ describe the whole atmospheric column at overpass time, not the air at breathing height, and are blank under cloud.</li>
+          <li><b>Indices are not doses:</b> the AQI communicates risk categories. Individual exposure depends on time outdoors, activity and indoor air.</li>
+          <li>This is not an official alerting service. For health decisions, follow <a href="https://mde.maryland.gov/programs/air/Pages/index.aspx" target="_blank" rel="noopener">MDE</a> and <a href="https://www.airnow.gov/?city=Baltimore&amp;state=MD" target="_blank" rel="noopener">AirNow</a> alerts.</li>
+        </ul></div>
+      <div class="card"><h3>E · Reproducibility and downloads</h3>
+        <p class="m">All code and the monitor archive are public. The page is a static site (HTML, CSS and JavaScript, with Leaflet and Chart.js) hosted on GitHub Pages, with no server and no API keys.</p>
+        <div class="seg" style="margin:10px 0 14px">
           <button class="btn" id="dlModel">Model hourly (CSV)</button>
           <button class="btn" id="dlMon">Monitors 7 days (CSV)</button>
-          <a class="btn" href="https://github.com/sahiljangra12/Baltimore-air/tree/main/data/archive" target="_blank" rel="noopener" style="text-decoration:none">Full monitor archive ↗</a>
+          <a class="btn" href="https://github.com/sahiljangra12/Baltimore-air/tree/main/data/archive" target="_blank" rel="noopener">Monitor archive ↗</a>
+          <a class="btn" href="https://github.com/sahiljangra12/Baltimore-air" target="_blank" rel="noopener">Source code ↗</a>
         </div>
-      </div>
-      <div class="card">
-        <h3>AQI categories</h3><p class="sub">What the colours mean</p>
-        <table class="aqi-table" id="aqiTable"></table>
-        <p class="sub" style="margin-top:12px">Limitations: the interpolated surface is based on only a few stations, and the model cannot resolve street-level hot spots such as highways, the port or industrial sites. For health decisions, check official alerts at <a href="https://mde.maryland.gov/programs/air/Pages/index.aspx" target="_blank" rel="noopener">MDE</a> and <a href="https://www.airnow.gov/?city=Baltimore&state=MD" target="_blank" rel="noopener">AirNow</a>. This site builds on the idea of the JHU IDIES Baltimore air-quality dashboard.</p>
-      </div>
+        <p class="m"><b>Suggested citation:</b> Sahil (2026). <i>Baltimore Air: real-time air-quality monitoring, forecasting and model validation for Baltimore, Maryland.</i> Sahil Lab. https://sahiljangra12.github.io/Baltimore-air/</p>
+        <p class="m"><b>Attribution:</b> monitor data from U.S. EPA AirNow and partner agencies; forecast data from the Copernicus Atmosphere Monitoring Service (CAMS) via Open-Meteo (CC BY 4.0); imagery from NASA EOSDIS GIBS / Worldview; NO₂ from Copernicus Sentinel-5P (ESA).</p></div>
+    </div>
+
+    <!-- F. AQI table + references -->
+    <div class="grid g2" style="margin-top:14px">
+      <div class="card"><h3>F · AQI categories</h3><p class="sub">U.S. EPA categories and 2024 PM2.5 breakpoints</p><table class="aqi-table" id="aqiTable"></table></div>
+      <div class="card"><h3>G · References</h3>
+        <ol class="refs">
+          <li>U.S. EPA (2024). <i>Technical Assistance Document for the Reporting of Daily Air Quality – the Air Quality Index (AQI).</i> EPA-454/B-24-002. <a href="https://www.airnow.gov/publications/air-quality-index/technical-assistance-document-for-reporting-the-daily-aqi/" target="_blank" rel="noopener">airnow.gov</a></li>
+          <li>U.S. EPA (2024). <i>Final Updates to the Air Quality Index (AQI) for Particulate Matter.</i> Fact sheet. <a href="https://www.epa.gov/system/files/documents/2024-02/pm-naaqs-air-quality-index-fact-sheet.pdf" target="_blank" rel="noopener">epa.gov</a></li>
+          <li>AirNow API. <i>Hourly AQ Obs file fact sheet.</i> <a href="https://docs.airnowapi.org/docs/HourlyAQObsFactSheet.pdf" target="_blank" rel="noopener">docs.airnowapi.org</a></li>
+          <li>Copernicus Atmosphere Monitoring Service. <i>CAMS global atmospheric composition forecasts.</i> <a href="https://atmosphere.copernicus.eu/" target="_blank" rel="noopener">atmosphere.copernicus.eu</a></li>
+          <li>Open-Meteo. <i>Air Quality API documentation.</i> <a href="https://open-meteo.com/en/docs/air-quality-api" target="_blank" rel="noopener">open-meteo.com</a></li>
+          <li>NASA EOSDIS. <i>Global Imagery Browse Services (GIBS).</i> <a href="https://nasa-gibs.github.io/gibs-api-docs/" target="_blank" rel="noopener">nasa-gibs.github.io</a></li>
+          <li>Veefkind, J. P. et al. (2012). TROPOMI on the ESA Sentinel-5 Precursor. <i>Remote Sensing of Environment</i>, 120, 70–83.</li>
+          <li>Shepard, D. (1968). A two-dimensional interpolation function for irregularly-spaced data. <i>Proc. 23rd ACM National Conference</i>, 517–524.</li>
+        </ol>
+        <p class="m" style="margin-top:8px">Inspired by the JHU IDIES Baltimore real-time air-quality dashboard.</p></div>
     </div>
   </section>
 </main>
@@ -210,6 +316,6 @@
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-<script src="assets/app.js?v=10"></script>
+<script src="assets/app.js?v=11"></script>
 </body>
 </html>
