@@ -126,19 +126,36 @@ const AIRV = 'pm2_5,pm10,ozone,nitrogen_dioxide,sulphur_dioxide,carbon_monoxide,
 const WXV = 'temperature_2m,relative_humidity_2m,wind_speed_10m,wind_direction_10m,precipitation_probability,boundary_layer_height';
 async function getJSON(u) { const r = await fetch(u); if (!r.ok) throw new Error(r.status + ' ' + u); return r.json(); }
 
+// fetch with a time limit, so a busy server never holds the page up
+async function getJSONt(u, ms = 9000) {
+  const c = new AbortController(), t = setTimeout(() => c.abort(), ms);
+  try { const r = await fetch(u, { signal: c.signal }); if (!r.ok) throw new Error(r.status + ' ' + u); const d = await r.json(); if (d && d.error) throw new Error(d.reason || 'error'); return d; }
+  finally { clearTimeout(t); }
+}
 async function loadModel() {
   const { lat, lon } = S.loc, tz = encodeURIComponent(TZ);
-  const [air, wx] = await Promise.all([
-    getJSON(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lon}&hourly=${AIRV}&current=${AIRV}&past_days=92&forecast_days=5&timeformat=unixtime&timezone=${tz}`),
-    getJSON(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&hourly=${WXV}&current=temperature_2m,relative_humidity_2m,wind_speed_10m,wind_direction_10m&past_days=92&forecast_days=5&timeformat=unixtime&timezone=${tz}&wind_speed_unit=mph&temperature_unit=fahrenheit`).catch(() => getJSON(`https://historical-forecast-api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&hourly=${WXV}&current=temperature_2m,relative_humidity_2m,wind_speed_10m,wind_direction_10m&past_days=92&forecast_days=5&timeformat=unixtime&timezone=${tz}&wind_speed_unit=mph&temperature_unit=fahrenheit`))
-  ]);
+  const wq = `latitude=${lat}&longitude=${lon}&hourly=${WXV}&current=temperature_2m,relative_humidity_2m,wind_speed_10m,wind_direction_10m&past_days=92&forecast_days=5&timeformat=unixtime&timezone=${tz}&wind_speed_unit=mph&temperature_unit=fahrenheit`;
+  let air, wx, snap = null;
+  try {
+    [air, wx] = await Promise.all([
+      getJSONt(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lon}&hourly=${AIRV}&current=${AIRV}&past_days=92&forecast_days=5&timeformat=unixtime&timezone=${tz}`),
+      getJSONt(`https://api.open-meteo.com/v1/forecast?${wq}`, 7000).catch(() => getJSONt(`https://historical-forecast-api.open-meteo.com/v1/forecast?${wq}`))
+    ]);
+  } catch (e) {
+    // Open-Meteo busy: use the hourly snapshot this site keeps of the same model (central Baltimore)
+    snap = await getJSON('data/model_home.json?v=' + Math.floor(Date.now() / 600000));
+    air = snap.air; wx = snap.wx;
+  }
   air.t = air.hourly.time.map(x => x * 1000);
   wx.t = wx.hourly.time.map(x => x * 1000);
   wx.idx = new Map(wx.t.map((t, i) => [t, i]));
   const now = Date.now();
   air.nowI = Math.max(0, air.t.findLastIndex(t => t <= now));
-  S.air = air; S.wx = wx;
-  const d = $('#freshMod'); d.innerHTML = `<span class="dot" style="background:#22c55e"></span>Model: ${fmtFull.format(air.current.time * 1000)}`;
+  S.air = air; S.wx = wx; S.modelSnap = !!snap;
+  const d = $('#freshMod');
+  d.innerHTML = snap
+    ? `<span class="dot" style="background:#e2c046"></span>Model: hourly copy · ${ago(snap.fetched * 1000)}`
+    : `<span class="dot" style="background:#22c55e"></span>Model: ${fmtFull.format(air.current.time * 1000)}`;
 }
 
 async function loadMon() {
@@ -895,28 +912,34 @@ async function boot() {
   renderAqiTable(); bindMap(); bindTimeline(); initMap();
   B.start('mon');
   await loadMon();
-  if (S.mon) { $('#timeSlider').max = S.mon.t.length - 1; $('#timeSlider').value = S.tIdx; B.ok('mon', S.mon.stations.length + ' monitors · ' + S.mon.t.length + ' h'); }
+  if (S.mon) {
+    $('#timeSlider').max = S.mon.t.length - 1; $('#timeSlider').value = S.tIdx;
+    const li = S.mon.latestIdx, cl = a => a == null ? '#6c7a8c' : CATS[catIdx(a)].c;
+    const pts = S.mon.stations.map(s => { const v = ['pm25_aqi', 'o3_aqi', 'no2_aqi', 'pm10_aqi'].map(k => s.series[k] && s.series[k][li]).filter(x => x != null); return { lon: s.lon, lat: s.lat, c: cl(v.length ? Math.max(...v) : null) }; });
+    if (B.dots) B.dots(pts);
+    B.ok('mon', S.mon.stations.length + ' monitors reporting · latest hour ' + fmtFull.format(S.mon.t[li] + 3600e3));
+  }
   else B.fail('mon', 'monitor feed delayed');
   B.start('map');
   renderMap(); renderMonList(); renderTicker(); Sat.mark();
-  B.ok('map', 'MapLibre · GIBS');
+  B.ok('map', 'Census boundaries · NASA GIBS imagery');
   B.start('model');
   let ok = false;
   for (let a = 0; a < 3 && !ok; a++) {
     try { await loadModel(); ok = true; }
-    catch (e) { if (a < 2) { const li = document.querySelector('#bootSteps li[data-k="model"] em'); if (li) li.textContent = 'server busy · retry ' + (a + 1) + '/2'; await new Promise(r => setTimeout(r, a ? 4000 : 1500)); } }
+    catch (e) { if (a < 2) { if (B.note) B.note('Forecast server busy · retrying (' + (a + 1) + '/2)'); await new Promise(r => setTimeout(r, a ? 4000 : 1500)); } }
   }
-  if (!ok) { B.fail('model', 'retrying in 30 s'); B.finish(window.__afterBoot); toast('Could not reach the forecast model. Retrying in 30 s.'); setTimeout(boot, 30000); return; }
-  B.ok('model', (S.air.t.length / 24 | 0) + ' days hourly');
+  if (!ok) { B.fail('model', 'retrying in 30 s'); B.finish(window.__afterBoot); toast('The forecast is taking longer than usual. Trying again shortly.'); setTimeout(boot, 30000); return; }
+  B.ok('model', S.modelSnap ? 'Forecast server busy · using this hour’s saved copy' : 'CAMS model · ' + (S.air.t.length / 24 | 0) + ' days of hourly data');
   B.start('calc'); await new Promise(r => setTimeout(r, 30));
   renderNow(); renderTimeline(); renderPlan(); renderPatterns();
-  B.ok('calc', 'EPA 2024 AQI');
+  B.ok('calc', 'EPA 2024 AQI breakpoints · 5-day outlook');
   B.start('val'); await new Promise(r => setTimeout(r, 30));
   renderValidation(); renderRegion();
-  B.ok('val', S.val && S.val.r != null ? 'r = ' + (+S.val.r).toFixed(2) : 'done');
+  B.ok('val', S.val && S.val.r != null ? 'Forecast vs monitors this week: r = ' + (+S.val.r).toFixed(2) : 'Validation ready');
   B.start('brief'); await new Promise(r => setTimeout(r, 30));
   renderBrief();
-  B.ok('brief', 'updated now');
+  B.ok('brief', 'Briefing written for ' + fmtFull.format(Date.now()));
   B.finish(window.__afterBoot);
   setInterval(async () => {
     if (document.hidden) return;

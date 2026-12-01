@@ -28,6 +28,8 @@ jobs:
         run: '[ -f data/boundaries.geojson ] || python scripts/fetch_boundaries.py || echo "boundaries fetch failed, will retry next run"'
       - name: Fetch AirNow hourly observations
         run: python scripts/fetch_airnow.py
+      - name: Snapshot the forecast model (fallback when Open-Meteo is busy)
+        run: python scripts/fetch_model.py || echo "model snapshot failed, keeping previous"
       - name: Commit data
         run: |
           git config user.name "baltimore-air-bot"
