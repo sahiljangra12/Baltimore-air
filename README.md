@@ -1,6 +1,6 @@
 # Baltimore Air
 
-**Live:** https://sahiljangra12.github.io/baltimore-air/
+**Live:** https://sahiljangra12.github.io/Baltimore-air/
 
 A real-time air-quality dashboard for Baltimore, built by Sahil Lab. It extends the idea of the JHU IDIES Baltimore air-quality dashboard.
 
