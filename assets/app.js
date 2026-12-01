@@ -261,7 +261,7 @@ $('#monList').addEventListener('click', e => {
 
 /* ---------------- MAP ---------------- */
 let map, tiles, mkLayer, surf, youMk;
-const MB = [[38.70, -77.35], [39.80, -76.00]];
+const MB = [[38.30, -77.90], [40.25, -75.30]];
 const esri = kind => `https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_${document.documentElement.dataset.theme === 'light' ? 'Light' : 'Dark'}_Gray_${kind}/MapServer/tile/{z}/{y}/{x}`;
 function tileUrl() { return esri('Base'); }
 let labelsLayer;
@@ -301,7 +301,7 @@ function renderMap() {
   if (S.surface && pts.length >= 2) surf = L.imageOverlay(idw(pts), MB, { opacity: .42, interactive: false }).addTo(map);
 }
 function idw(pts) {
-  const W = 170, H = 150, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const W = 220, H = 200, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
   const ctx = cv.getContext('2d'), img = ctx.createImageData(W, H);
   const [[la0, lo0], [la1, lo1]] = MB;
   for (let y = 0; y < H; y++) {
