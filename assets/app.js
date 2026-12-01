@@ -241,8 +241,8 @@ const firstSymbol = m => (m.getStyle().layers.find(l => l.type === 'symbol') || 
 const FONT_B = ['Noto Sans Bold'], FONT_R = ['Noto Sans Regular'];
 function glMap(id, opts = {}) {
   if (!GL_OK) { $('#' + id).innerHTML = '<div class="notice" style="margin:16px">Interactive maps need WebGL, which this browser has turned off.</div>'; return null; }
-  const m = new maplibregl.Map({ container: id, style: STYLE, center: [-76.62, 39.29], zoom: 9.4, minZoom: 5, maxZoom: 17, attributionControl: false, cooperativeGestures: true, dragRotate: true, ...opts });
-  m.addControl(new maplibregl.AttributionControl({ compact: true, customAttribution: MAP_ATTR }), 'bottom-right');
+  const m = new maplibregl.Map({ container: id, style: STYLE, center: [-76.62, 39.29], zoom: 9.4, minZoom: 5, maxZoom: 17, attributionControl: false, cooperativeGestures: true, dragRotate: true, ...(({ credit, ...o }) => o)(opts) });
+  m.addControl(new maplibregl.AttributionControl({ compact: true, customAttribution: opts.credit || '' }), 'bottom-right');
   m.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
   m.addControl(new maplibregl.FullscreenControl(), 'top-right');
   m.addControl(new maplibregl.ScaleControl({ unit: 'imperial', maxWidth: 110 }), 'bottom-left');
@@ -296,7 +296,7 @@ const Sat = (() => {
   const tiles = l => [`${B}${l.id}/default/${l.date}/GoogleMapsCompatible_Level${l.lvl}/{z}/{y}/{x}.${l.ext}`];
   let m, cur = 'map', ready = false;
   function init() {
-    m = glMap('satMap', { zoom: 8.7, center: [-76.62, 39.3] }); if (!m) return;
+    m = glMap('satMap', { zoom: 8.7, center: [-76.62, 39.3], credit: 'Boundaries: U.S. Census' }); if (!m) return;
     m.on('load', () => {
       const before = firstSymbol(m);
       for (const k of ['true', 'night', 'aod', 'no2']) {
@@ -423,7 +423,7 @@ const IDW_COORDS = [[MB[0][1], MB[1][0]], [MB[1][1], MB[1][0]], [MB[1][1], MB[0]
 const BLANK = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
 function initMap() {
   $('#legend').innerHTML = CATS.map(c => `<i style="background:${S.hc ? c.hc : c.c}"></i>`).join('');
-  map = glMap('map', { zoom: 9.6, center: [-76.62, 39.3] }); if (!map) return;
+  map = glMap('map', { zoom: 9.6, center: [-76.62, 39.3], credit: 'Monitors: U.S. EPA AirNow · Boundaries: U.S. Census' }); if (!map) return;
   map.on('load', () => {
     const before = firstSymbol(map);
     map.addSource('idw', { type: 'image', url: BLANK, coordinates: IDW_COORDS });
@@ -469,7 +469,7 @@ const Wind = (() => {
     ctx.globalCompositeOperation = 'destination-in'; ctx.fillStyle = 'rgba(0,0,0,.92)'; ctx.fillRect(0, 0, cv.width, cv.height);
     ctx.globalCompositeOperation = 'source-over';
     const to = (dir + 180) * Math.PI / 180, sp = (.6 + Math.min(25, mph) * .2) * dpr, dx = Math.sin(to) * sp, dy = -Math.cos(to) * sp;
-    ctx.strokeStyle = 'rgba(30,64,120,.45)'; ctx.lineWidth = 1.2 * dpr; ctx.beginPath();
+    ctx.strokeStyle = 'rgba(30,64,120,.6)'; ctx.lineWidth = 1.2 * dpr; ctx.beginPath();
     for (const q of P) {
       const nx = q.x + dx + Math.sin((q.y + q.age) * .02) * .35 * dpr, ny = q.y + dy + Math.cos((q.x + q.age) * .02) * .35 * dpr;
       ctx.moveTo(q.x, q.y); ctx.lineTo(nx, ny); q.x = nx; q.y = ny; q.age++;

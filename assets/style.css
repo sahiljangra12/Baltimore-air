@@ -102,7 +102,7 @@ section{padding:44px 0 6px}
 .sat-foot{display:flex;justify-content:space-between;gap:10px;padding:7px 10px;font:500 10.5px var(--mono);color:var(--muted);background:var(--panel);border-top:1px solid var(--panel-b);flex-wrap:wrap}
 .sat-legend{display:flex;align-items:center;gap:8px}
 .sat-legend .g{width:120px;height:7px;border-radius:1px}
-.sat-coord{position:absolute;left:10px;bottom:10px;z-index:500;font:500 10.5px var(--mono);color:#dfe6ee;background:rgba(0,0,0,.55);padding:3px 7px;border-radius:2px;pointer-events:none}
+.sat-coord{position:absolute;left:10px;top:10px;z-index:500;font:500 10.5px var(--mono);color:#dfe6ee;background:rgba(0,0,0,.55);padding:3px 7px;border-radius:2px;pointer-events:none}
 
 /* data feed bar */
 .ticker{border-bottom:1px solid var(--panel-b);background:var(--panel);overflow:hidden;position:relative;
