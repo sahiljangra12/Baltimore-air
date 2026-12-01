@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 600">
+  <title>Flag of Baltimore City</title>
+  <defs>
+    <!-- the Calvert bend: dexter chief to sinister base -->
+    <clipPath id="bend"><polygon points="0,0 190,0 900,473 900,600 710,600 0,127"/></clipPath>
+    <g id="paly">
+      <rect x="150" width="150" height="600"/><rect x="450" width="150" height="600"/><rect x="750" width="150" height="600"/>
+    </g>
+  </defs>
+  <!-- paly of six Or and sable -->
+  <rect width="900" height="600" fill="#ffd200"/>
+  <g fill="#000"><rect x="150" width="150" height="600"/><rect x="450" width="150" height="600"/><rect x="750" width="150" height="600"/></g>
+  <!-- bend counterchanged -->
+  <g clip-path="url(#bend)">
+    <rect width="900" height="600" fill="#000"/>
+    <use href="#paly" fill="#ffd200"/>
+  </g>
+  <!-- inescutcheon sable within an orle Or -->
+  <path d="M318,140 H582 V318 Q582,410 450,462 Q318,410 318,318 Z" fill="#ffd200"/>
+  <path d="M334,156 H566 V316 Q566,398 450,444 Q334,398 334,316 Z" fill="#000"/>
+  <!-- Battle Monument argent -->
+  <g fill="#fff">
+    <rect x="398" y="388" width="104" height="14" rx="2"/>
+    <rect x="406" y="376" width="88" height="14"/>
+    <polygon points="414,376 486,376 480,322 420,322"/>
+    <rect x="410" y="312" width="80" height="12" rx="2"/>
+    <rect x="438" y="232" width="24" height="82"/>
+    <rect x="432" y="224" width="36" height="9" rx="2"/>
+    <circle cx="450" cy="188" r="7"/>
+    <path d="M442,224 L446,198 H454 L460,224 Z"/>
+    <path d="M454,200 L470,182" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="472" cy="178" r="5" fill="none" stroke="#fff" stroke-width="3"/>
+    <path d="M446,204 L436,214" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+  </g>
+  <g stroke="#000" stroke-width="3"><path d="M438,252 H462 M438,272 H462 M438,292 H462"/></g>
+</svg>

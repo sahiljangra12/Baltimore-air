@@ -29,9 +29,10 @@ header.top{position:sticky;top:0;z-index:1000;backdrop-filter:blur(18px) saturat
   background:color-mix(in srgb,var(--bg) 70%,transparent);border-bottom:1px solid var(--panel-b)}
 .top .wrap{display:flex;align-items:center;gap:16px;height:64px}
 .brand{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--text)}
-.brand .mark{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;
-  background:conic-gradient(from 200deg,var(--accent),var(--accent2),var(--accent3),var(--accent));box-shadow:0 0 22px var(--glow1)}
-.brand .mark span{width:26px;height:26px;border-radius:8px;background:var(--bg);display:grid;place-items:center;font:700 11px var(--mono);color:var(--accent)}
+.brand .logo{width:40px;height:40px;filter:drop-shadow(0 0 10px rgba(255,210,0,.25))}
+.flag{border-radius:4px;box-shadow:0 0 0 1px var(--panel-b),0 2px 8px rgba(0,0,0,.3);display:block}
+.brand .flag{margin-left:4px}
+.flag-inline{border-radius:2px;vertical-align:-2px;margin:0 3px;box-shadow:0 0 0 1px var(--panel-b)}
 .brand b{font-size:17px;letter-spacing:.2px}.brand small{display:block;color:var(--muted);font-size:11px;letter-spacing:.08em;text-transform:uppercase}
 nav.links{display:flex;gap:4px;margin-left:auto;overflow-x:auto;scrollbar-width:none}
 nav.links a{color:var(--muted);text-decoration:none;font-size:13px;padding:7px 11px;border-radius:999px;white-space:nowrap}

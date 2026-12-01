@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>Baltimore Air</title>
+  <defs>
+    <linearGradient id="aqi" gradientUnits="userSpaceOnUse" x1="8" y1="0" x2="56" y2="0">
+      <stop offset="0" stop-color="#00e400"/><stop offset=".45" stop-color="#ffff00"/>
+      <stop offset=".75" stop-color="#ff7e00"/><stop offset="1" stop-color="#ff0000"/>
+    </linearGradient>
+  </defs>
+  <!-- AQI ring -->
+  <path d="M12.2,51.8 A28,28 0 1 1 51.8,51.8" fill="none" stroke="url(#aqi)" stroke-width="5" stroke-linecap="round"/>
+  <!-- Calvert black disc with gold rim -->
+  <circle cx="32" cy="32" r="22" fill="#000" stroke="#ffd200" stroke-width="2"/>
+  <!-- Battle Monument -->
+  <g fill="#fff">
+    <rect x="24" y="44" width="16" height="3" rx=".6"/>
+    <polygon points="25.5,44 38.5,44 37.3,36.5 26.7,36.5"/>
+    <rect x="25.5" y="35" width="13" height="2" rx=".5"/>
+    <rect x="30" y="22" width="4" height="13.5"/>
+    <rect x="29" y="20.6" width="6" height="1.8" rx=".4"/>
+    <circle cx="32" cy="15.2" r="1.6"/>
+    <path d="M30.4,20.8 L31.1,16.8 H32.9 L33.6,20.8 Z"/>
+    <path d="M32.8,17.2 L35.6,14" stroke="#fff" stroke-width="1" stroke-linecap="round"/>
+  </g>
+  <!-- air flowing past -->
+  <g fill="none" stroke="#ffd200" stroke-width="1.6" stroke-linecap="round">
+    <path d="M14,25 H24.5 c2.6,0 2.6,-3.4 0,-3.4"/>
+    <path d="M12.5,30 H26"/>
+    <path d="M15,35 H24"/>
+    <path d="M38,27 H48"/>
+    <path d="M38,32 H51.5 c2.6,0 2.6,3.4 0,3.4"/>
+  </g>
+</svg>
