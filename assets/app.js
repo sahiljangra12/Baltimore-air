@@ -180,6 +180,78 @@ function nearestWith(key) {
   return null;
 }
 
+/* ---------------- motion helpers ---------------- */
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function countUp(el, to, dur = 1100, dp = 0) {
+  if (!el || to == null || isNaN(to)) return;
+  if (RM) { el.textContent = (+to).toFixed(dp); return; }
+  const t0 = performance.now(), from = 0;
+  const step = now => { const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3); el.textContent = (from + (to - from) * e).toFixed(dp); if (k < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
+
+/* ---------------- HERO ---------------- */
+let heroState = { a: null };
+function updateHero(a, dom, src) {
+  heroState = { a, dom };
+  const c = a == null ? null : cat(a), C = col(a), here = S.loc.name === HOME.name ? "Baltimore's air is" : `The air at ${esc(S.loc.name)} is`;
+  document.documentElement.style.setProperty('--cw', C);
+  $('#heroH').innerHTML = a == null ? 'Reading the air…' : `${here}<br><span class="cat-word" style="--cw:${C}">${c.name.replace('Unhealthy for Sensitive Groups', 'unhealthy for sensitive groups').replace(/^(Good|Moderate|Unhealthy|Very Unhealthy|Hazardous)$/, m => m.toLowerCase())}</span> right now.`;
+  const nMon = S.mon ? S.mon.stations.length : 0;
+  const when = S.mon && src === 'mon' ? fmtFull.format(S.mon.t[S.mon.latestIdx] + 3600e3) : S.air ? fmtFull.format(S.air.current.time * 1000) : '';
+  $('#heroSub').innerHTML = a == null ? '' : `US AQI <b>${a}</b>${dom ? `, driven by <b>${dom.lab}</b>` : ''}, ${src === 'mon' ? `measured by ${nMon} EPA &amp; state monitors` : 'estimated by the CAMS model'} as of ${when}. ${c.g}`;
+  $('#hcVal').style.color = C; countUp($('#hcVal'), a ?? 0);
+  $('#hcCat').textContent = c ? c.name : '—'; $('#hcCat').style.color = C;
+  $('#hcDom').textContent = dom ? `Driven by ${dom.lab} · ${dom.name}` : '';
+  $('#hcSrc').textContent = src === 'mon' ? 'EPA MONITORS' : 'CAMS MODEL';
+  if (S.air) {
+    const A = S.air, i0 = A.nowI, seg = A.hourly.us_aqi.slice(i0, i0 + 24), mx = Math.max(60, ...seg.filter(v => v != null));
+    $('#hcBars').innerHTML = seg.map((v, k) => `<i title="${fmtHM.format(A.t[i0 + k])}: AQI ${v ?? '–'}" style="height:${v == null ? 2 : Math.max(6, 100 * v / mx)}%;background:${col(v)};animation-delay:${k * 25}ms"></i>`).join('');
+    $('#hcHours').innerHTML = [0, 6, 12, 18, 23].map(k => `<span>${A.t[i0 + k] ? hlab(lp(A.t[i0 + k]).h) : ''}</span>`).join('');
+    const pk = Math.max(...seg.filter(v => v != null)), pi = seg.indexOf(pk);
+    $('#hcPeak').innerHTML = `peak <b style="color:${col(pk)}">${pk}</b> · ${fmtHM.format(A.t[i0 + pi])}`;
+    const w = S.wx && S.wx.current;
+    $('#hcFoot').innerHTML = w ? `${Math.round(w.temperature_2m)}°F · wind ${Math.round(w.wind_speed_10m)} mph from ${SECT[sector(w.wind_direction_10m)]} · humidity ${Math.round(w.relative_humidity_2m)}%` : '';
+  }
+  if (window.Skyline) Skyline.set({ aqi: a, hour: lp(Date.now()).h, haze: a == null || a <= 50 ? '#a9c2e6' : a <= 100 ? '#e3cf7a' : a <= 150 ? '#e7a14d' : '#c8643a' });
+  Particles.level(a);
+}
+function renderTicker() {
+  if (!S.mon) return;
+  const li = S.mon.latestIdx;
+  const items = S.mon.stations.map(s => ({ s, r: latestOf(s, 'aqi', li) })).filter(o => o.r).map(({ s, r }) =>
+    `<span class="ticker-item"><span class="chip" style="background:${col(r.v)};color:${ink(col(r.v))}">${r.v}</span><b>${esc(s.name)}</b>${esc(s.state || '')}</span>`).join('');
+  $('#ticker').innerHTML = items + items;
+}
+
+/* ---------------- particles (hero) ---------------- */
+const Particles = (() => {
+  const cv = $('#particles'), ctx = cv.getContext('2d'); let P = [], W = 0, H = 0, aqi = 20, wind = { dx: .25, dy: -.05 }, run = true, raf;
+  const dpr = Math.min(2, devicePixelRatio || 1);
+  function size() { const r = cv.getBoundingClientRect(); W = r.width; H = r.height; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
+  function spawn(n) { P = Array.from({ length: n }, () => ({ x: Math.random() * W, y: Math.random() * H, r: .5 + Math.random() * 1.8, p: Math.random() * 6.28, s: .2 + Math.random() * .6 })); }
+  function tint() { return aqi <= 50 ? [190, 235, 255] : aqi <= 100 ? [255, 236, 160] : aqi <= 150 ? [255, 180, 110] : [220, 120, 90]; }
+  function frame() {
+    ctx.clearRect(0, 0, W, H); const [r, g, b] = tint();
+    for (const q of P) {
+      q.p += .01; q.x += wind.dx * q.s + Math.sin(q.p) * .15; q.y += wind.dy * q.s + Math.cos(q.p * .7) * .12;
+      if (q.x > W + 5) q.x = -5; if (q.x < -5) q.x = W + 5; if (q.y > H + 5) q.y = -5; if (q.y < -5) q.y = H + 5;
+      const a = .25 + .35 * (.5 + .5 * Math.sin(q.p * 2));
+      ctx.beginPath(); ctx.arc(q.x, q.y, q.r, 0, 6.283); ctx.fillStyle = `rgba(${r},${g},${b},${a})`; ctx.fill();
+    }
+    if (run && !RM) raf = requestAnimationFrame(frame);
+  }
+  function start() { cancelAnimationFrame(raf); if (run) frame(); }
+  addEventListener('resize', () => { size(); spawn(P.length); });
+  new IntersectionObserver(e => { run = e[0].isIntersecting && !document.hidden; start(); }).observe(cv);
+  document.addEventListener('visibilitychange', () => { run = !document.hidden; start(); });
+  size(); spawn(40); start();
+  return {
+    level(a) { aqi = a ?? 20; const n = Math.round(35 + Math.min(220, aqi) * 1.4); if (Math.abs(n - P.length) > 4) spawn(n); start(); },
+    wind(dirFrom, mph) { const to = (dirFrom + 180) * Math.PI / 180, sp = .15 + Math.min(20, mph || 0) * .06; wind = { dx: Math.sin(to) * sp, dy: -Math.cos(to) * sp }; }
+  };
+})();
+
 /* ---------------- NOW ---------------- */
 function dial(a, label) {
   const svg = $('#dialSvg'), cx = 115, cy = 118, R = 92, start = 135, span = 270, n = 6;
@@ -190,17 +262,19 @@ function dial(a, label) {
   CATS.forEach((c, k) => { s += `<path d="${arc(k / n + .006, (k + 1) / n - .006)}" stroke="${S.hc ? c.hc : c.c}" stroke-opacity=".28" stroke-width="16" fill="none" stroke-linecap="round"/>`; });
   const f = pos(a), C = col(a);
   if (a != null) {
-    s += `<path d="${arc(0.003, Math.max(0.01, f))}" stroke="${C}" stroke-width="16" fill="none" stroke-linecap="round" style="filter:drop-shadow(0 0 8px ${C})"/>`;
-    const [mx, my] = pt(f); s += `<circle cx="${mx}" cy="${my}" r="11" fill="${C}" stroke="var(--bg)" stroke-width="4"/>`;
+    s += `<path class="arcv" pathLength="1" d="${arc(0.003, Math.max(0.01, f))}" stroke="${C}" stroke-width="16" fill="none" stroke-linecap="round" style="filter:drop-shadow(0 0 8px ${C})"/>`;
+    const [mx, my] = pt(f); s += `<circle class="knob" cx="${mx}" cy="${my}" r="11" fill="${C}" stroke="var(--bg)" stroke-width="4"/>`;
   }
-  s += `<text x="${cx}" y="${cy + 8}" text-anchor="middle" style="font:700 60px Inter,sans-serif;fill:var(--text);letter-spacing:-2px">${a ?? '–'}</text>`;
+  s += `<text id="dialNum" x="${cx}" y="${cy + 8}" text-anchor="middle" style="font:700 60px Inter,sans-serif;fill:var(--text);letter-spacing:-2px">${a ?? '–'}</text>`;
   s += `<text x="${cx}" y="${cy + 36}" text-anchor="middle" style="font:600 12px Inter,sans-serif;fill:var(--muted);letter-spacing:.1em">US AQI</text>`;
   s += `<text x="${cx}" y="${cy + 100}" text-anchor="middle" style="font:600 15px Inter,sans-serif;fill:${C}">${a == null ? '' : esc(cat(a).name)}</text>`;
   svg.innerHTML = s;
+  if (a != null) countUp(svg.querySelector('#dialNum'), a);
   const c = a == null ? null : cat(a);
   $('#advice').innerHTML = c ? `<div class="muted" style="font-size:12.5px;margin-bottom:10px">${label}</div><b>Everyone</b><p>${c.g}</p><b>Sensitive groups</b><p>${c.s}</p>` : `<p class="muted">${label}</p>`;
 }
 
+function skeleton() { $('#tiles').innerHTML = Array(6).fill('<div class="tile skel"></div>').join(''); $('#wx').innerHTML = Array(4).fill('<div class="tile skel" style="min-height:76px"></div>').join(''); }
 function renderNow() {
   const tiles = [], keys = ['pm2_5', 'pm10', 'ozone', 'nitrogen_dioxide', 'carbon_monoxide', 'sulphur_dioxide'];
   let overall = null, dom = null, label = '';
@@ -223,13 +297,15 @@ function renderNow() {
     $('#srcNow').textContent = 'Source: CAMS model via Open-Meteo.';
   }
   dial(overall, label);
+  if (S.nowSrc === 'mon' || !S.mon) updateHero(overall, dom, S.nowSrc === 'mon' && S.mon ? 'mon' : 'mod');
   $('#tiles').innerHTML = tiles.map(({ P, v, a, note }) => `
     <div class="tile" title="${esc(note || '')}">
       <div class="lab"><span>${P.lab} <span class="hide-sm" style="color:var(--faint)">${P.name}</span></span><span class="mono" style="color:${col(a)}">${a ?? '–'}</span></div>
-      <div class="num">${v ?? '–'}<small>${v == null ? 'no data' : P.unit}</small></div>
+      <div class="num"><span class="cu" data-to="${v ?? ''}" data-dp="${v == null ? 0 : (String(v).split('.')[1] || '').length}">${v ?? '–'}</span><small>${v == null ? 'no data' : P.unit}</small></div>
       <div class="bar"><i style="width:${a == null ? 0 : Math.min(100, a / 2)}%;background:${col(a)}"></i></div>
       <div class="muted" style="font-size:11px;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(note || '—')}</div>
     </div>`).join('');
+  $$('#tiles .cu').forEach(e => { if (e.dataset.to !== '') countUp(e, +e.dataset.to, 900, +e.dataset.dp); });
   if (S.wx) {
     const w = S.wx.current, wi = S.wx.idx.get(S.air.t[S.air.nowI]), blh = wi != null ? S.wx.hourly.boundary_layer_height[wi] : null;
     const uv = S.air.current.uv_index == null ? null : (+S.air.current.uv_index).toFixed(1);
@@ -239,6 +315,7 @@ function renderNow() {
       <div class="tile"><div class="lab">Wind <span>from ${SECT[sector(w.wind_direction_10m)]}</span></div><div class="num"><span style="display:inline-block;transform:rotate(${w.wind_direction_10m + 180}deg)">↑</span> ${Math.round(w.wind_speed_10m)}<small>mph</small></div></div>
       <div class="tile" title="Boundary-layer height: how deep the air that pollution mixes into is"><div class="lab">Mixing height <span>UV ${uv ?? '–'}</span></div><div class="num">${blh == null ? '–' : Math.round(blh)}<small>m</small></div></div>`;
   }
+  if (S.wx) { Particles.wind(S.wx.current.wind_direction_10m, S.wx.current.wind_speed_10m); Wind.set(S.wx.current.wind_direction_10m, S.wx.current.wind_speed_10m); }
   renderMonList();
 }
 
@@ -273,9 +350,34 @@ function initMap() {
   mkLayer = L.layerGroup().addTo(map);
   map.on('click', e => setLocation(+e.latlng.lat.toFixed(4), +e.latlng.lng.toFixed(4), `Point ${e.latlng.lat.toFixed(3)}, ${e.latlng.lng.toFixed(3)}`));
   map.on('focus', () => map.scrollWheelZoom.enable()); map.on('blur', () => map.scrollWheelZoom.disable());
-  drawYou();
+  drawYou(); Wind.init();
   $('#legend').innerHTML = CATS.map(c => `<i style="background:${S.hc ? c.hc : c.c}"></i>`).join('');
 }
+const Wind = (() => {
+  let cv, ctx, P = [], dir = 270, mph = 5, on = true, raf, vis = false;
+  function init() {
+    cv = document.createElement('canvas'); cv.id = 'windCanvas'; $('#map').appendChild(cv); ctx = cv.getContext('2d');
+    const rs = () => { const r = $('#map').getBoundingClientRect(); cv.width = r.width; cv.height = r.height; }; rs(); addEventListener('resize', rs);
+    P = Array.from({ length: 160 }, () => ({ x: Math.random() * cv.width, y: Math.random() * cv.height, age: Math.random() * 120 }));
+    new IntersectionObserver(e => { vis = e[0].isIntersecting; loop(); }).observe($('#map'));
+  }
+  function loop() {
+    cancelAnimationFrame(raf); if (!ctx) return;
+    if (!on || !vis || RM || document.hidden) { ctx.clearRect(0, 0, cv.width, cv.height); return; }
+    const light = document.documentElement.dataset.theme === 'light';
+    ctx.globalCompositeOperation = 'destination-in'; ctx.fillStyle = 'rgba(0,0,0,.90)'; ctx.fillRect(0, 0, cv.width, cv.height);
+    ctx.globalCompositeOperation = 'source-over';
+    const to = (dir + 180) * Math.PI / 180, sp = .6 + Math.min(25, mph) * .22, dx = Math.sin(to) * sp, dy = -Math.cos(to) * sp;
+    ctx.strokeStyle = light ? 'rgba(15,23,42,.45)' : 'rgba(220,240,255,.55)'; ctx.lineWidth = 1.1; ctx.beginPath();
+    for (const q of P) {
+      const nx = q.x + dx + Math.sin((q.y + q.age) * .03) * .3, ny = q.y + dy + Math.cos((q.x + q.age) * .03) * .3;
+      ctx.moveTo(q.x, q.y); ctx.lineTo(nx, ny); q.x = nx; q.y = ny; q.age++;
+      if (q.age > 140 || q.x < 0 || q.y < 0 || q.x > cv.width || q.y > cv.height) { q.x = Math.random() * cv.width; q.y = Math.random() * cv.height; q.age = 0; }
+    }
+    ctx.stroke(); raf = requestAnimationFrame(loop);
+  }
+  return { init, set(d, s) { dir = d ?? 270; mph = s ?? 5; }, toggle(v) { on = v; loop(); } };
+})();
 function drawYou() {
   if (youMk) youMk.remove();
   youMk = L.marker([S.loc.lat, S.loc.lon], { icon: L.divIcon({ className: '', html: '<div class="you"></div>', iconSize: [16, 16] }), interactive: false, zIndexOffset: 1000 }).addTo(map);
@@ -293,7 +395,8 @@ function renderMap() {
     if (!has) continue;
     if (a != null) pts.push([st.lat, st.lon, a]);
     const c = col(a), sz = S.labels ? 30 : 18;
-    const html = `<div class="stn-marker ${a == null ? 'none' : ''}" style="width:${sz}px;height:${sz}px;background:${c};color:${ink(c)};--mk-glow:${alpha(c, .7)}">${S.labels && a != null ? a : ''}</div>`;
+    const pulse = a != null && !S.playing && i === S.latestIdx && a > 0 ? ' pulse' : '';
+    const html = `<div class="stn-marker ${a == null ? 'none' : ''}${pulse}" style="width:${sz}px;height:${sz}px;background:${c};color:${ink(c)};--mk-glow:${alpha(c, .7)}">${S.labels && a != null ? a : ''}</div>`;
     const m = L.marker([st.lat, st.lon], { icon: L.divIcon({ className: '', html, iconSize: [sz, sz] }), title: st.name, riseOnHover: true });
     m.on('click', () => selectStation(st));
     m.addTo(mkLayer);
@@ -345,6 +448,7 @@ function bindMap() {
   $('#hcBtn').onclick = e => { S.hc = !S.hc; store.set('ba-hc', S.hc); e.currentTarget.classList.toggle('on', S.hc); rerenderAll(); };
   $('#hcBtn').classList.toggle('on', S.hc);
   $('#lblBtn').classList.add('on');
+  $('#windBtn').onclick = e => { const v = !e.currentTarget.classList.contains('on'); e.currentTarget.classList.toggle('on', v); Wind.toggle(v); };
   $('#lblBtn').onclick = e => { S.labels = !S.labels; e.currentTarget.classList.toggle('on', S.labels); renderMap(); };
   $('#timeSlider').oninput = e => setTime(+e.target.value);
   $('#latestBtn').onclick = () => { stopPlay(); if (S.mon) setTime(S.latestIdx); };
@@ -599,20 +703,34 @@ function rerenderAll() {
 /* ---------------- boot ---------------- */
 function themeIcon() { $('#themeBtn').textContent = document.documentElement.dataset.theme === 'light' ? '☾' : '☀'; }
 themeIcon();
+function motion() {
+  const els = $$('main .card, main .sec-head');
+  if (!RM && 'IntersectionObserver' in window) {
+    els.forEach(e => e.classList.add('reveal'));
+    const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' });
+    els.forEach(e => io.observe(e));
+  }
+  document.addEventListener('pointermove', e => { const c = e.target.closest && e.target.closest('.card'); if (!c) return; const r = c.getBoundingClientRect(); c.style.setProperty('--mx', (e.clientX - r.left) + 'px'); c.style.setProperty('--my', (e.clientY - r.top) + 'px'); }, { passive: true });
+  const links = $$('nav.links a'), secs = links.map(a => document.querySelector(a.getAttribute('href'))).filter(Boolean);
+  const nio = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) links.forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + e.target.id)); }), { rootMargin: '-45% 0px -50% 0px' });
+  secs.forEach(s => nio.observe(s));
+}
 async function boot() {
   Chart.defaults.font.family = 'Inter, system-ui, sans-serif';
+  if (window.Skyline) { Skyline.build($('#skyline')); Skyline.set({ aqi: null, hour: lp(Date.now()).h }); }
+  skeleton(); motion();
   $('#locPill').textContent = '📍 ' + S.loc.name;
   renderAqiTable(); bindMap(); bindTimeline(); initMap();
   await loadMon();
   if (S.mon) { $('#timeSlider').max = S.mon.t.length - 1; $('#timeSlider').value = S.tIdx; }
-  renderMap(); renderMonList();
+  renderMap(); renderMonList(); renderTicker();
   try { await loadModel(); } catch (e) { toast('Could not reach the forecast model. Retrying in 30 s.'); setTimeout(boot, 30000); return; }
   renderNow(); renderTimeline(); renderPlan(); renderPatterns(); renderValidation(); renderRegion();
   setInterval(async () => {
     if (document.hidden) return;
     await loadMon(); if (S.mon) $('#timeSlider').max = S.mon.t.length - 1;
     try { await loadModel(); } catch (e) {}
-    renderNow(); renderMap(); renderTimeline(); renderPlan(); renderValidation();
+    renderNow(); renderMap(); renderTimeline(); renderPlan(); renderValidation(); renderTicker();
   }, 20 * 60 * 1000);
 }
 boot();
