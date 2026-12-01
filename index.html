@@ -11,11 +11,68 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" crossorigin="">
-<link rel="stylesheet" href="assets/style.css?v=20">
+<link rel="stylesheet" href="assets/style.css?v=21">
 <script>try{const t=localStorage.getItem('ba-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}
 try{if('scrollRestoration' in history)history.scrollRestoration='manual';var nav=(performance.getEntriesByType&&performance.getEntriesByType('navigation')[0]||{}).type;if(location.hash){if(nav!=='reload')window.__deep=location.hash.slice(1);history.replaceState(null,'',location.pathname+location.search)}}catch(e){}</script>
+<style id="boot-css">
+html.booting,html.booting body{overflow:hidden}
+#boot{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:radial-gradient(1200px 700px at 50% 35%,#0f1c2e 0%,#070b12 70%);color:#e6edf5;font-family:'Public Sans',system-ui,sans-serif;transition:opacity .6s ease,visibility .6s ease}
+#boot.out{opacity:0;visibility:hidden}
+#boot .bx{width:min(520px,88vw)}
+#boot .hd{display:flex;align-items:center;gap:14px;margin-bottom:26px}
+#boot .hd img.l{width:52px;height:52px}
+#boot .hd b{display:block;font-size:22px;letter-spacing:-.01em}
+#boot .hd small{font:500 11px/1.4 'IBM Plex Mono',monospace;letter-spacing:.14em;text-transform:uppercase;color:#7f93ab}
+#boot .hd img.f{margin-left:auto;width:42px;height:28px;border-radius:2px;opacity:.95}
+#boot .bar{height:4px;border-radius:4px;background:rgba(255,255,255,.08);overflow:hidden}
+#boot .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#3b8eea,#6cb8ff);box-shadow:0 0 12px #3b8eea;transition:width .45s ease}
+#boot .meta{display:flex;justify-content:space-between;margin:10px 0 20px;font:500 11px/1 'IBM Plex Mono',monospace;letter-spacing:.12em;text-transform:uppercase;color:#7f93ab}
+#boot .meta b{color:#6cb8ff;font-weight:600}
+#boot ol{list-style:none;margin:0;padding:0;font:400 13px/1.3 'IBM Plex Mono',monospace}
+#boot li{display:grid;grid-template-columns:18px 1fr auto;gap:10px;align-items:center;padding:7px 0;color:#566a82;border-top:1px solid rgba(255,255,255,.05)}
+#boot li:before{content:'';width:8px;height:8px;border-radius:50%;border:1.5px solid currentColor;justify-self:center}
+#boot li.run{color:#e6edf5}#boot li.run:before{border-color:#6cb8ff;border-top-color:transparent;width:10px;height:10px;animation:bspin .8s linear infinite}
+#boot li.ok{color:#a9b8c9}#boot li.ok:before{background:#4fae6b;border-color:#4fae6b}
+#boot li.err{color:#e5883c}#boot li.err:before{background:#e5883c;border-color:#e5883c}
+#boot li em{font-style:normal;font-size:11px;color:#7f93ab}
+#boot .ft{display:flex;justify-content:space-between;align-items:center;margin-top:22px;font:500 11px/1.4 'IBM Plex Mono',monospace;color:#566a82;letter-spacing:.06em}
+#boot .ft button{all:unset;cursor:pointer;color:#6cb8ff;opacity:0;transition:opacity .4s}#boot .ft button.show{opacity:1}
+@keyframes bspin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){#boot li.run:before{animation:none}#boot .bar i{transition:none}}
+</style>
 </head>
 <body>
+<div id="boot" role="status" aria-live="polite" aria-label="Loading live air-quality data">
+ <div class="bx">
+  <div class="hd"><img class="l" src="assets/logo.svg" alt=""><div><b>Baltimore Air</b><small>Live data · fetching &amp; modelling</small></div><img class="f" src="assets/baltimore-flag.svg" alt=""></div>
+  <div class="bar"><i id="bootBar"></i></div>
+  <div class="meta"><span id="bootMsg">Starting up…</span><b id="bootPct">0%</b></div>
+  <ol id="bootSteps"><li data-k="mon"><span>Connecting to EPA AirNow monitors</span><em></em></li><li data-k="map"><span>Loading maps, boundaries &amp; NASA satellite layers</span><em></em></li><li data-k="model"><span>Fetching CAMS forecast &amp; weather</span><em></em></li><li data-k="calc"><span>Modelling AQI, interpolation &amp; 5-day outlook</span><em></em></li><li data-k="val"><span>Validating the forecast against monitors</span><em></em></li><li data-k="brief"><span>Writing the live briefing</span><em></em></li></ol>
+  <div class="ft"><span>EPA AirNow · Copernicus CAMS · NASA GIBS</span><button type="button" id="bootSkip">Open now →</button></div>
+ </div>
+</div>
+<script>
+(function(){var d=document.documentElement;d.classList.add('booting');
+var el=document.getElementById('boot'),bar=document.getElementById('bootBar'),pct=document.getElementById('bootPct'),msg=document.getElementById('bootMsg'),
+K=['mon','map','model','calc','val','brief'],done={},shown=0,target=4,t0=Date.now(),fin=false;
+function li(k){return document.querySelector('#bootSteps li[data-k="'+k+'"]')}
+function paint(){if(fin)return;shown+=(Math.min(target,99)-shown)*0.12;if(shown<target-0.2)shown+=0.05;bar.style.width=shown.toFixed(1)+'%';pct.textContent=Math.round(shown)+'%';requestAnimationFrame(paint)}
+// creep slowly while waiting so the bar never looks stuck
+setInterval(function(){if(!fin&&target<94)target+=0.35},250);
+window.BootUI={
+ start:function(k){var e=li(k);if(e&&!done[k]){e.className='run';msg.textContent=e.firstChild.textContent.replace('&amp;','&')+'…'}},
+ ok:function(k,note){var e=li(k);if(!e)return;done[k]=1;e.className='ok';if(note)e.lastChild.textContent=note;var n=Object.keys(done).length;target=Math.max(target,Math.round(n/K.length*100))},
+ fail:function(k,note){var e=li(k);if(!e)return;done[k]=1;e.className='err';e.lastChild.textContent=note||'retrying';target=Math.max(target,Math.round(Object.keys(done).length/K.length*100))},
+ finish:function(cb){if(fin||this._f)return;this._f=1;target=100;var wait=Math.max(0,900-(Date.now()-t0));setTimeout(function(){fin=true;bar.style.width='100%';pct.textContent='100%';msg.textContent='Live';
+   setTimeout(function(){el.classList.add('out');d.classList.remove('booting');cb&&cb();setTimeout(function(){el.remove()},700)},350)},wait)}
+};
+requestAnimationFrame(paint);
+setTimeout(function(){document.getElementById('bootSkip').classList.add('show')},5000);
+document.getElementById('bootSkip').onclick=function(){BootUI.finish(window.__afterBoot)};
+// never trap anyone behind the loader
+setTimeout(function(){BootUI.finish(window.__afterBoot)},20000);
+})();
+</script>
 <header class="top">
   <div class="wrap">
     <a class="brand" href="#">
@@ -331,6 +388,6 @@ try{if('scrollRestoration' in history)history.scrollRestoration='manual';var nav
 
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" crossorigin=""></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-<script src="assets/app.js?v=20"></script>
+<script src="assets/app.js?v=21"></script>
 </body>
 </html>

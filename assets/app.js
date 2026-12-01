@@ -880,18 +880,39 @@ function anchors() {
   });
 }
 async function boot() {
+  const B = window.BootUI || { start() {}, ok() {}, fail() {}, finish(cb) { cb && cb(); } };
   anchors(); if (location.hash) history.replaceState(null, '', location.pathname + location.search); window.scrollTo(0, 0);
-  // a link from elsewhere (e.g. …/Baltimore-air/#about) opens that section once; a refresh always opens at the top
-  if (window.__deep) { const go = () => { const el = document.getElementById(window.__deep); if (el) window.scrollTo({ top: el.getBoundingClientRect().top + scrollY - 70, behavior: 'instant' }); }; setTimeout(go, 400); setTimeout(go, 2500); }
+  // after the loader: a link from elsewhere (e.g. …/Baltimore-air/#about) opens that section once; a refresh opens at the top
+  window.__afterBoot = () => {
+    if (!window.__deep) { window.scrollTo(0, 0); return; }
+    const id = window.__deep; window.__deep = null;
+    const go = () => { const el = document.getElementById(id); if (el) window.scrollTo({ top: el.getBoundingClientRect().top + scrollY - 70, behavior: 'instant' }); };
+    go(); setTimeout(go, 600);
+  };
   Chart.defaults.font.family = "'IBM Plex Mono', ui-monospace, monospace"; Chart.defaults.font.size = 11;
   skeleton(); motion(); clock(); Sat.init();
   $('#locPill').textContent = S.loc.name;
   renderAqiTable(); bindMap(); bindTimeline(); initMap();
+  B.start('mon');
   await loadMon();
-  if (S.mon) { $('#timeSlider').max = S.mon.t.length - 1; $('#timeSlider').value = S.tIdx; }
+  if (S.mon) { $('#timeSlider').max = S.mon.t.length - 1; $('#timeSlider').value = S.tIdx; B.ok('mon', S.mon.stations.length + ' monitors · ' + S.mon.t.length + ' h'); }
+  else B.fail('mon', 'monitor feed delayed');
+  B.start('map');
   renderMap(); renderMonList(); renderTicker(); Sat.mark();
-  try { await loadModel(); } catch (e) { toast('Could not reach the forecast model. Retrying in 30 s.'); setTimeout(boot, 30000); return; }
-  renderNow(); renderTimeline(); renderPlan(); renderPatterns(); renderValidation(); renderRegion(); renderBrief();
+  B.ok('map', 'MapLibre · GIBS');
+  B.start('model');
+  try { await loadModel(); } catch (e) { B.fail('model', 'retrying in 30 s'); B.finish(window.__afterBoot); toast('Could not reach the forecast model. Retrying in 30 s.'); setTimeout(boot, 30000); return; }
+  B.ok('model', (S.air.t.length / 24 | 0) + ' days hourly');
+  B.start('calc'); await new Promise(r => setTimeout(r, 30));
+  renderNow(); renderTimeline(); renderPlan(); renderPatterns();
+  B.ok('calc', 'EPA 2024 AQI');
+  B.start('val'); await new Promise(r => setTimeout(r, 30));
+  renderValidation(); renderRegion();
+  B.ok('val', S.val && S.val.r != null ? 'r = ' + (+S.val.r).toFixed(2) : 'done');
+  B.start('brief'); await new Promise(r => setTimeout(r, 30));
+  renderBrief();
+  B.ok('brief', 'updated now');
+  B.finish(window.__afterBoot);
   setInterval(async () => {
     if (document.hidden) return;
     await loadMon(); if (S.mon) $('#timeSlider').max = S.mon.t.length - 1;
