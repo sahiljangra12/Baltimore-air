@@ -417,7 +417,7 @@ const Wind = (() => {
     ctx.globalCompositeOperation = 'destination-in'; ctx.fillStyle = 'rgba(0,0,0,.90)'; ctx.fillRect(0, 0, cv.width, cv.height);
     ctx.globalCompositeOperation = 'source-over';
     const to = (dir + 180) * Math.PI / 180, sp = .6 + Math.min(25, mph) * .22, dx = Math.sin(to) * sp, dy = -Math.cos(to) * sp;
-    ctx.strokeStyle = light ? 'rgba(15,23,42,.45)' : 'rgba(220,240,255,.55)'; ctx.lineWidth = 1.1; ctx.beginPath();
+    ctx.strokeStyle = 'rgba(15,23,42,.42)';   // basemap is always bright ctx.lineWidth = 1.1; ctx.beginPath();
     for (const q of P) {
       const nx = q.x + dx + Math.sin((q.y + q.age) * .03) * .3, ny = q.y + dy + Math.cos((q.x + q.age) * .03) * .3;
       ctx.moveTo(q.x, q.y); ctx.lineTo(nx, ny); q.x = nx; q.y = ny; q.age++;
