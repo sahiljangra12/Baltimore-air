@@ -882,7 +882,7 @@ function anchors() {
 async function boot() {
   anchors(); if (location.hash) history.replaceState(null, '', location.pathname + location.search); window.scrollTo(0, 0);
   // a link from elsewhere (e.g. …/Baltimore-air/#about) opens that section once; a refresh always opens at the top
-  if (window.__deep) { const go = () => { const el = document.getElementById(window.__deep); if (el) el.scrollIntoView({ block: 'start' }); }; setTimeout(go, 400); setTimeout(go, 2500); }
+  if (window.__deep) { const go = () => { const el = document.getElementById(window.__deep); if (el) window.scrollTo({ top: el.getBoundingClientRect().top + scrollY - 70, behavior: 'instant' }); }; setTimeout(go, 400); setTimeout(go, 2500); }
   Chart.defaults.font.family = "'IBM Plex Mono', ui-monospace, monospace"; Chart.defaults.font.size = 11;
   skeleton(); motion(); clock(); Sat.init();
   $('#locPill').textContent = S.loc.name;
