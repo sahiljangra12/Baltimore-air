@@ -12,7 +12,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" crossorigin="">
-<link rel="stylesheet" href="assets/style.css?v=12">
+<link rel="stylesheet" href="assets/style.css?v=13">
 <script>try{const t=localStorage.getItem('ba-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 </head>
 <body>
@@ -99,7 +99,7 @@
   <!-- MAP -->
   <section id="map-sec">
     <div class="sec-head"><div><div class="kicker"><span class="n">02</span>Spatial</div><h2>Monitor map with interpolated surface</h2>
-      <p>Each dot is a regulatory monitor coloured by its AQI. The shaded surface is an inverse-distance interpolation between monitors, so read it as indicative only. Use the slider to replay the last 7 days, or click anywhere to move your location.</p></div></div>
+      <p>Each dot is a regulatory monitor coloured by its AQI. The shaded surface is an inverse-distance interpolation between monitors, so read it as indicative only. Turn on "Surface" to show the interpolated layer, use the slider to replay the last 7 days, or click anywhere to move your location.</p></div></div>
     <div class="map-layout">
       <div id="map"></div>
       <div class="card ctrl">
@@ -108,7 +108,7 @@
             <button class="btn on" data-v="aqi">Overall AQI</button><button class="btn" data-v="pm25">PM2.5</button>
             <button class="btn" data-v="o3">Ozone</button><button class="btn" data-v="no2">NO₂</button></div></div>
         <div><label class="t">Display</label>
-          <div class="seg"><button class="btn on" id="surfBtn">Surface</button><button class="btn" id="hcBtn">High contrast</button><button class="btn" id="lblBtn">Values</button><button class="btn on" id="windBtn">Wind</button></div></div>
+          <div class="seg"><button class="btn" id="surfBtn">Surface</button><button class="btn" id="hcBtn">High contrast</button><button class="btn" id="lblBtn">Values</button><button class="btn on" id="windBtn">Wind</button></div></div>
         <div><label class="t">Time <span class="time-lab" id="timeLab" style="float:right;text-transform:none;letter-spacing:0"></span></label>
           <input type="range" id="timeSlider" min="0" max="0" value="0">
           <div class="seg" style="margin-top:8px"><button class="btn" id="playBtn">▶ Play 7 days</button><button class="btn" id="latestBtn">Latest</button></div></div>
@@ -319,6 +319,6 @@
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" crossorigin=""></script>
 <script src="https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.0.22/leaflet-maplibre-gl.js" crossorigin=""></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-<script src="assets/app.js?v=12"></script>
+<script src="assets/app.js?v=13"></script>
 </body>
 </html>

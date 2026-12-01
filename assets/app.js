@@ -13,7 +13,7 @@ const store = {
 };
 const S = {
   loc: store.get('ba-loc', HOME), air: null, wx: null, mon: null,
-  nowSrc: 'mon', metric: 'aqi', surface: true, hc: store.get('ba-hc', false), labels: true,
+  nowSrc: 'mon', metric: 'aqi', surface: false, hc: store.get('ba-hc', false), labels: true,
   tIdx: 0, latestIdx: -1, pol: 'us_aqi', range: 12, obs: true, charts: {}, playing: null, selStn: null
 };
 
