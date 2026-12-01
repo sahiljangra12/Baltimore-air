@@ -262,10 +262,14 @@ $('#monList').addEventListener('click', e => {
 /* ---------------- MAP ---------------- */
 let map, tiles, mkLayer, surf, youMk;
 const MB = [[38.70, -77.35], [39.80, -76.00]];
-function tileUrl() { return `https://{s}.basemaps.cartocdn.com/${document.documentElement.dataset.theme === 'light' ? 'light_all' : 'dark_all'}/{z}/{x}/{y}{r}.png`; }
+const esri = kind => `https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_${document.documentElement.dataset.theme === 'light' ? 'Light' : 'Dark'}_Gray_${kind}/MapServer/tile/{z}/{y}/{x}`;
+function tileUrl() { return esri('Base'); }
+let labelsLayer;
 function initMap() {
   map = L.map('map', { zoomControl: true, attributionControl: true, scrollWheelZoom: false }).setView([39.29, -76.62], 10);
-  tiles = L.tileLayer(tileUrl(), { maxZoom: 18, subdomains: 'abcd', attribution: '&copy; OpenStreetMap contributors &copy; CARTO · Monitors: EPA AirNow' }).addTo(map);
+  tiles = L.tileLayer(tileUrl(), { maxZoom: 16, attribution: 'Basemap &copy; Esri, HERE, Garmin, &copy; OpenStreetMap contributors · Monitors: EPA AirNow · Model: CAMS / Open-Meteo' }).addTo(map);
+  map.createPane('labels'); map.getPane('labels').style.zIndex = 450; map.getPane('labels').style.pointerEvents = 'none';
+  labelsLayer = L.tileLayer(esri('Reference'), { maxZoom: 16, pane: 'labels' }).addTo(map);
   mkLayer = L.layerGroup().addTo(map);
   map.on('click', e => setLocation(+e.latlng.lat.toFixed(4), +e.latlng.lng.toFixed(4), `Point ${e.latlng.lat.toFixed(3)}, ${e.latlng.lng.toFixed(3)}`));
   map.on('focus', () => map.scrollWheelZoom.enable()); map.on('blur', () => map.scrollWheelZoom.disable());
@@ -583,7 +587,7 @@ seg($('#nowSrc'), v => { if (v === 'mon' && !S.mon) { toast('Monitor archive not
 $('#themeBtn').onclick = () => {
   const r = document.documentElement, t = r.dataset.theme === 'light' ? 'dark' : 'light';
   r.dataset.theme = t; themeIcon(); try { localStorage.setItem('ba-theme', t); } catch (e) {}
-  if (tiles) tiles.setUrl(tileUrl());
+  if (tiles) { tiles.setUrl(tileUrl()); labelsLayer.setUrl(esri('Reference')); }
   rerenderAll();
 };
 function rerenderAll() {
