@@ -9,9 +9,9 @@
 <meta property="og:description" content="Live monitors, 5-day forecast, all pollutants, patterns and model validation for Baltimore.">
 <link rel="icon" type="image/svg+xml" href="assets/logo.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
-<link rel="stylesheet" href="assets/style.css?v=6">
+<link rel="stylesheet" href="assets/style.css?v=8">
 <script>try{const t=localStorage.getItem('ba-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 </head>
 <body>
@@ -26,39 +26,44 @@
       <a href="#now">Now</a><a href="#map-sec">Map</a><a href="#timeline">Forecast</a><a href="#plan">Plan</a>
       <a href="#patterns">Patterns</a><a href="#validate">Model check</a><a href="#region">Region</a><a href="#about">Data</a>
     </nav>
+    <div class="clock" id="clock"></div>
     <button class="btn icon-btn" id="themeBtn" title="Toggle light / dark" aria-label="Toggle light or dark mode">◐</button>
   </div>
 </header>
 
 <section class="hero-banner" id="top">
-  <div class="sky" id="skyline"></div>
-  <canvas id="particles"></canvas>
-  <div class="hero-shade"></div>
   <div class="wrap hero-grid">
     <div class="hero-copy">
-      <div class="kicker"><span class="dot live"></span>&nbsp; Live · <img class="flag-inline" src="assets/baltimore-flag.svg" alt="" width="21" height="14"> Baltimore, Maryland</div>
-      <h1 id="heroH">Reading Baltimore's air<span class="cat-word">…</span></h1>
-      <p class="lead" id="heroSub">Connecting to 27 regulatory monitors and the CAMS forecast model.</p>
+      <div class="kicker"><span class="dot live"></span>&nbsp;LIVE&nbsp;·<img class="flag-inline" src="assets/baltimore-flag.svg" alt="" width="21" height="14">BALTIMORE, MARYLAND · 39.29°N 76.61°W</div>
+      <h1>Baltimore Air Quality <span>Monitor</span></h1>
+      <p class="lead" id="heroSub">Connecting to EPA monitors and the CAMS forecast model…</p>
+      <div class="readouts" id="readouts">
+        <div class="ro main"><div class="k"><span>US AQI</span><span id="hcSrc">—</span></div><div class="v" id="hcVal">–</div><div class="c" id="hcCat">Loading</div></div>
+        <div class="ro"><div class="k">PM2.5</div><div class="v" id="roPm">–</div><div class="c" id="roPmS">µg/m³</div></div>
+        <div class="ro"><div class="k">Ozone</div><div class="v" id="roO3">–</div><div class="c" id="roO3S">ppb</div></div>
+        <div class="ro"><div class="k">NO₂</div><div class="v" id="roNo2">–</div><div class="c" id="roNo2S">ppb</div></div>
+        <div class="ro"><div class="k">Wind</div><div class="v" id="roWind">–</div><div class="c" id="roWindS">mph</div></div>
+        <div class="ro"><div class="k">Mixing height</div><div class="v" id="roBlh">–</div><div class="c" id="roBlhS">m · boundary layer</div></div>
+      </div>
+      <div class="fc24"><div class="lab"><span>AQI forecast · next 24 h</span><span id="hcPeak"></span></div><div class="hc-bars" id="hcBars"></div><div class="hc-hours" id="hcHours"></div></div>
       <div class="hero-cta">
-        <a class="btn primary" href="#map-sec">Explore the live map →</a>
-        <a class="btn ghost" href="#timeline">5-day forecast</a>
-        <a class="btn ghost" href="#plan">Best hours to go out</a>
+        <a class="btn primary" href="#map-sec">Monitor network</a>
+        <a class="btn" href="#timeline">5-day forecast</a>
+        <a class="btn" href="#validate">Model validation</a>
       </div>
       <div class="loc-row">
-        <span class="pill" id="locPill">📍 Baltimore City</span>
+        <span class="pill" id="locPill">Baltimore City</span>
         <button class="btn" id="geoBtn">Use my location</button>
         <button class="btn" id="resetLoc">Reset</button>
         <span class="pill" id="freshMon"><span class="dot" style="background:var(--faint)"></span>Monitors: loading…</span>
         <span class="pill" id="freshMod"><span class="dot" style="background:var(--faint)"></span>Model: loading…</span>
       </div>
     </div>
-    <div class="glass hero-card" id="heroCard">
-      <div class="hc-top"><span>RIGHT NOW · US AQI</span><span id="hcSrc">—</span></div>
-      <div class="hc-aqi"><div class="v" id="hcVal">–</div><div><div class="c" id="hcCat">Loading</div><div class="d" id="hcDom"></div></div></div>
-      <div class="hc-label"><span>Next 24 hours · forecast</span><span id="hcPeak"></span></div>
-      <div class="hc-bars" id="hcBars"></div>
-      <div class="hc-hours" id="hcHours"></div>
-      <div class="hc-foot" id="hcFoot">&nbsp;</div>
+    <div class="sat">
+      <div class="sat-bar"><span class="t">Satellite view · NASA GIBS</span>
+        <div class="seg" id="satSeg"><button class="btn on" data-v="true">True color</button><button class="btn" data-v="aod">Aerosols</button><button class="btn" data-v="no2">NO₂</button><button class="btn" data-v="night">Night lights</button></div></div>
+      <div class="sat-body"><div id="satMap"></div><div class="sat-coord" id="satCoord">39.290°N 76.612°W</div></div>
+      <div class="sat-foot"><span id="satSrc">—</span><span class="sat-legend" id="satLegend"></span></div>
     </div>
   </div>
 </section>
@@ -132,7 +137,7 @@
     <div class="sec-head"><div><div class="kicker"><span class="n">04</span>Planner</div><h2>Best hours to be outside, next 48 h</h2>
       <p>Each hour is scored on forecast AQI, UV, rain chance and temperature, counting daylight hours (6 am to 10 pm) only. The outlined cells are the best 2-hour windows for a run, a walk or opening the windows.</p></div></div>
     <div class="grid" style="grid-template-columns:minmax(0,2fr) minmax(0,1fr)">
-      <div class="card"><h3>Hourly outlook</h3><p class="sub">Colour shows the forecast AQI; ☂ means rain chance ≥ 50%, ☀ means UV ≥ 6.</p>
+      <div class="card"><h3>Hourly outlook</h3><p class="sub">Colour shows the forecast AQI. Blue dot: rain chance ≥ 50%. Dark dot: UV index ≥ 6.</p>
         <div class="strip" id="strip"></div><div class="strip-l" id="stripL"></div></div>
       <div class="card"><h3>Top windows</h3><p class="sub">Ranked by combined score</p><div id="wins" class="ctrl"></div></div>
     </div>
@@ -144,7 +149,7 @@
       <p>Three months of hourly model PM2.5 joined with weather, at your location.</p></div></div>
     <div class="grid g2">
       <div class="card"><h3>Daily AQI calendar</h3><p class="sub">Daily mean US AQI. Hover a day for its value.</p><div class="cal" id="cal"></div>
-        <div class="scale"><span>Good</span><div class="g" style="background:linear-gradient(90deg,#00e400,#ffff00,#ff7e00,#ff0000)"></div><span>Unhealthy</span></div></div>
+        <div class="scale"><span>Good</span><div class="g" style="background:linear-gradient(90deg,#4fae6b,#e2c046,#e5883c,#d24b4b)"></div><span>Unhealthy</span></div></div>
       <div class="card"><h3>Hour × weekday fingerprint</h3><p class="sub">Mean PM2.5 (µg/m³) by local hour and day of week, which shows traffic and nighttime-inversion signatures.</p><div class="hw" id="hw"></div>
         <div class="scale" id="hwScale"></div></div>
       <div class="card"><h3>Pollution rose</h3><p class="sub">Mean PM2.5 by the direction the wind blows <i>from</i>. A long petal points toward the upwind sources.</p>
@@ -205,7 +210,6 @@
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-<script src="assets/skyline.js?v=6"></script>
-<script src="assets/app.js?v=6"></script>
+<script src="assets/app.js?v=8"></script>
 </body>
 </html>

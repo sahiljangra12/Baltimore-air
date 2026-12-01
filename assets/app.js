@@ -19,12 +19,12 @@ const S = {
 
 /* ---------------- AQI ---------------- */
 const CATS = [
-  { max: 50, name: 'Good', c: '#00e400', hc: '#009E73', g: 'Air quality is satisfactory and poses little or no risk.', s: 'A great time to be active outside.' },
-  { max: 100, name: 'Moderate', c: '#ffff00', hc: '#F0E442', g: 'Acceptable for most people.', s: 'Unusually sensitive people should consider reducing prolonged or heavy outdoor exertion.' },
-  { max: 150, name: 'Unhealthy for Sensitive Groups', c: '#ff7e00', hc: '#E69F00', g: 'The general public is less likely to be affected.', s: 'People with heart or lung disease, older adults, children and teens should reduce prolonged or heavy outdoor exertion.' },
-  { max: 200, name: 'Unhealthy', c: '#ff0000', hc: '#D55E00', g: 'Everyone may begin to feel effects. Reduce prolonged or heavy outdoor exertion.', s: 'Sensitive groups should avoid prolonged or heavy outdoor exertion.' },
-  { max: 300, name: 'Very Unhealthy', c: '#8f3f97', hc: '#CC79A7', g: 'Health alert: everyone should avoid prolonged or heavy outdoor exertion.', s: 'Sensitive groups should avoid all outdoor physical activity.' },
-  { max: 1e9, name: 'Hazardous', c: '#7e0023', hc: '#7A0177', g: 'Emergency conditions: everyone should avoid all outdoor exertion.', s: 'Stay indoors and keep activity levels low.' }
+  { max: 50, name: 'Good', c: '#4fae6b', hc: '#009E73', g: 'Air quality is satisfactory and poses little or no risk.', s: 'A great time to be active outside.' },
+  { max: 100, name: 'Moderate', c: '#e2c046', hc: '#F0E442', g: 'Acceptable for most people.', s: 'Unusually sensitive people should consider reducing prolonged or heavy outdoor exertion.' },
+  { max: 150, name: 'Unhealthy for Sensitive Groups', c: '#e5883c', hc: '#E69F00', g: 'The general public is less likely to be affected.', s: 'People with heart or lung disease, older adults, children and teens should reduce prolonged or heavy outdoor exertion.' },
+  { max: 200, name: 'Unhealthy', c: '#d24b4b', hc: '#D55E00', g: 'Everyone may begin to feel effects. Reduce prolonged or heavy outdoor exertion.', s: 'Sensitive groups should avoid prolonged or heavy outdoor exertion.' },
+  { max: 300, name: 'Very Unhealthy', c: '#8c5ba6', hc: '#CC79A7', g: 'Health alert: everyone should avoid prolonged or heavy outdoor exertion.', s: 'Sensitive groups should avoid all outdoor physical activity.' },
+  { max: 1e9, name: 'Hazardous', c: '#7a2a3e', hc: '#7A0177', g: 'Emergency conditions: everyone should avoid all outdoor exertion.', s: 'Stay indoors and keep activity levels low.' }
 ];
 const catIdx = a => CATS.findIndex(c => a <= c.max);
 const cat = a => CATS[Math.max(0, catIdx(a))];
@@ -190,67 +190,91 @@ function countUp(el, to, dur = 1100, dp = 0) {
   requestAnimationFrame(step);
 }
 
-/* ---------------- HERO ---------------- */
+/* ---------------- HERO (instrument readouts) ---------------- */
 let heroState = { a: null };
 function updateHero(a, dom, src) {
   heroState = { a, dom };
-  const c = a == null ? null : cat(a), C = col(a), here = S.loc.name === HOME.name ? "Baltimore's air is" : `The air at ${esc(S.loc.name)} is`;
+  const c = a == null ? null : cat(a), C = col(a);
   document.documentElement.style.setProperty('--cw', C);
-  $('#heroH').innerHTML = a == null ? 'Reading the air…' : `${here}<br><span class="cat-word" style="--cw:${C}">${c.name.replace('Unhealthy for Sensitive Groups', 'unhealthy for sensitive groups').replace(/^(Good|Moderate|Unhealthy|Very Unhealthy|Hazardous)$/, m => m.toLowerCase())}</span> right now.`;
   const nMon = S.mon ? S.mon.stations.length : 0;
   const when = S.mon && src === 'mon' ? fmtFull.format(S.mon.t[S.mon.latestIdx] + 3600e3) : S.air ? fmtFull.format(S.air.current.time * 1000) : '';
-  $('#heroSub').innerHTML = a == null ? '' : `US AQI <b>${a}</b>${dom ? `, driven by <b>${dom.lab}</b>` : ''}, ${src === 'mon' ? `measured by ${nMon} EPA &amp; state monitors` : 'estimated by the CAMS model'} as of ${when}. ${c.g}`;
-  $('#hcVal').style.color = C; countUp($('#hcVal'), a ?? 0);
-  $('#hcCat').textContent = c ? c.name : '—'; $('#hcCat').style.color = C;
-  $('#hcDom').textContent = dom ? `Driven by ${dom.lab} · ${dom.name}` : '';
-  $('#hcSrc').textContent = src === 'mon' ? 'EPA MONITORS' : 'CAMS MODEL';
+  const where = S.loc.name === HOME.name ? 'Baltimore City' : esc(S.loc.name);
+  $('#heroSub').innerHTML = a == null ? 'No current reading.' : `${where}: <b>AQI ${a} · ${c.name}</b>${dom ? `, driven by <b>${dom.lab}</b>` : ''}. ${src === 'mon' ? `Measured by ${nMon} EPA and state regulatory monitors` : 'Estimated by the CAMS model'}, ${when} ET. ${c.g}`;
+  countUp($('#hcVal'), a ?? 0);
+  $('#hcCat').innerHTML = c ? `<span class="dot" style="background:${C}"></span>${c.name}` : '—';
+  $('#hcSrc').textContent = src === 'mon' ? 'EPA' : 'MODEL';
+  // pollutant readouts: nearest monitor if available, else model
+  const ro = (id, P, monKey) => {
+    let v = null, note = P.unit;
+    if (S.mon && src === 'mon') { const r = nearestWith(monKey); if (r) { v = r.v; note = `${P.unit} · ${r.s.name}`; } }
+    if (v == null && S.air) { v = conv(P, S.air.current[P.k]); note = `${P.unit} · model`; }
+    const el = $('#' + id); if (v != null) countUp(el, v, 900, (String(v).split('.')[1] || '').length); else el.textContent = '–';
+    $('#' + id + 'S').textContent = note;
+  };
+  ro('roPm', polBy('pm2_5'), 'pm25'); ro('roO3', polBy('ozone'), 'o3'); ro('roNo2', polBy('nitrogen_dioxide'), 'no2');
+  if (S.wx) {
+    const w = S.wx.current, wi = S.wx.idx.get(S.air.t[S.air.nowI]), blh = wi != null ? S.wx.hourly.boundary_layer_height[wi] : null;
+    $('#roWind').innerHTML = `${Math.round(w.wind_speed_10m)}`; $('#roWindS').textContent = `mph · from ${SECT[sector(w.wind_direction_10m)]} (${Math.round(w.wind_direction_10m)}°)`;
+    $('#roBlh').textContent = blh == null ? '–' : Math.round(blh); $('#roBlhS').textContent = `m · ${blh == null ? '' : blh < 300 ? 'shallow, poor dispersion' : blh < 800 ? 'moderate dispersion' : 'good dispersion'}`;
+  }
   if (S.air) {
     const A = S.air, i0 = A.nowI, seg = A.hourly.us_aqi.slice(i0, i0 + 24), mx = Math.max(60, ...seg.filter(v => v != null));
-    $('#hcBars').innerHTML = seg.map((v, k) => `<i title="${fmtHM.format(A.t[i0 + k])}: AQI ${v ?? '–'}" style="height:${v == null ? 2 : Math.max(6, 100 * v / mx)}%;background:${col(v)};animation-delay:${k * 25}ms"></i>`).join('');
+    $('#hcBars').innerHTML = seg.map((v, k) => `<i title="${fmtHM.format(A.t[i0 + k])}: AQI ${v ?? '–'}" style="height:${v == null ? 2 : Math.max(6, 100 * v / mx)}%;background:${col(v)};animation-delay:${k * 18}ms"></i>`).join('');
     $('#hcHours').innerHTML = [0, 6, 12, 18, 23].map(k => `<span>${A.t[i0 + k] ? hlab(lp(A.t[i0 + k]).h) : ''}</span>`).join('');
     const pk = Math.max(...seg.filter(v => v != null)), pi = seg.indexOf(pk);
-    $('#hcPeak').innerHTML = `peak <b style="color:${col(pk)}">${pk}</b> · ${fmtHM.format(A.t[i0 + pi])}`;
-    const w = S.wx && S.wx.current;
-    $('#hcFoot').innerHTML = w ? `${Math.round(w.temperature_2m)}°F · wind ${Math.round(w.wind_speed_10m)} mph from ${SECT[sector(w.wind_direction_10m)]} · humidity ${Math.round(w.relative_humidity_2m)}%` : '';
+    $('#hcPeak').innerHTML = `peak ${pk} · ${fmtHM.format(A.t[i0 + pi])}`;
   }
-  if (window.Skyline) Skyline.set({ aqi: a, hour: lp(Date.now()).h, haze: a == null || a <= 50 ? '#a9c2e6' : a <= 100 ? '#e3cf7a' : a <= 150 ? '#e7a14d' : '#c8643a' });
-  Particles.level(a);
 }
 function renderTicker() {
   if (!S.mon) return;
   const li = S.mon.latestIdx;
   const items = S.mon.stations.map(s => ({ s, r: latestOf(s, 'aqi', li) })).filter(o => o.r).map(({ s, r }) =>
-    `<span class="ticker-item"><span class="chip" style="background:${col(r.v)};color:${ink(col(r.v))}">${r.v}</span><b>${esc(s.name)}</b>${esc(s.state || '')}</span>`).join('');
+    `<span class="ticker-item"><span class="sq" style="background:${col(r.v)}"></span><b>${esc(s.name)}</b>${esc(s.state || '')}<span>AQI ${r.v}</span></span>`).join('');
   $('#ticker').innerHTML = items + items;
 }
 
-/* ---------------- particles (hero) ---------------- */
-const Particles = (() => {
-  const cv = $('#particles'), ctx = cv.getContext('2d'); let P = [], W = 0, H = 0, aqi = 20, wind = { dx: .25, dy: -.05 }, run = true, raf;
-  const dpr = Math.min(2, devicePixelRatio || 1);
-  function size() { const r = cv.getBoundingClientRect(); W = r.width; H = r.height; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
-  function spawn(n) { P = Array.from({ length: n }, () => ({ x: Math.random() * W, y: Math.random() * H, r: .5 + Math.random() * 1.8, p: Math.random() * 6.28, s: .2 + Math.random() * .6 })); }
-  function tint() { return aqi <= 50 ? [190, 235, 255] : aqi <= 100 ? [255, 236, 160] : aqi <= 150 ? [255, 180, 110] : [220, 120, 90]; }
-  function frame() {
-    ctx.clearRect(0, 0, W, H); const [r, g, b] = tint();
-    for (const q of P) {
-      q.p += .01; q.x += wind.dx * q.s + Math.sin(q.p) * .15; q.y += wind.dy * q.s + Math.cos(q.p * .7) * .12;
-      if (q.x > W + 5) q.x = -5; if (q.x < -5) q.x = W + 5; if (q.y > H + 5) q.y = -5; if (q.y < -5) q.y = H + 5;
-      const a = .25 + .35 * (.5 + .5 * Math.sin(q.p * 2));
-      ctx.beginPath(); ctx.arc(q.x, q.y, q.r, 0, 6.283); ctx.fillStyle = `rgba(${r},${g},${b},${a})`; ctx.fill();
-    }
-    if (run && !RM) raf = requestAnimationFrame(frame);
-  }
-  function start() { cancelAnimationFrame(raf); if (run) frame(); }
-  addEventListener('resize', () => { size(); spawn(P.length); });
-  new IntersectionObserver(e => { run = e[0].isIntersecting && !document.hidden; start(); }).observe(cv);
-  document.addEventListener('visibilitychange', () => { run = !document.hidden; start(); });
-  size(); spawn(40); start();
-  return {
-    level(a) { aqi = a ?? 20; const n = Math.round(35 + Math.min(220, aqi) * 1.4); if (Math.abs(n - P.length) > 4) spawn(n); start(); },
-    wind(dirFrom, mph) { const to = (dirFrom + 180) * Math.PI / 180, sp = .15 + Math.min(20, mph || 0) * .06; wind = { dx: Math.sin(to) * sp, dy: -Math.cos(to) * sp }; }
+/* ---------------- NASA satellite panel (GIBS WMTS) ---------------- */
+const Sat = (() => {
+  const B = 'https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/';
+  const ymd = d => new Intl.DateTimeFormat('en-CA', { timeZone: 'UTC' }).format(d);
+  const yesterday = ymd(new Date(Date.now() - 864e5));
+  const LY = {
+    true: { id: 'VIIRS_NOAA20_CorrectedReflectance_TrueColor', lvl: 9, ext: 'jpg', date: yesterday, src: `VIIRS NOAA-20 corrected reflectance (true color) · ${yesterday}` },
+    aod: { id: 'MODIS_Combined_Value_Added_AOD', lvl: 6, ext: 'png', date: yesterday, src: `MODIS Terra+Aqua aerosol optical depth · ${yesterday}`, over: true, legend: ['AOD 0', 'linear-gradient(90deg,#fffdcd,#fcd37f,#f68b34,#d7301f,#7f0000)', '≥1.0'] },
+    no2: { id: 'TROPOMI_L2_Nitrogen_Dioxide_Tropospheric_Column', lvl: 6, ext: 'png', date: yesterday, src: `Sentinel-5P TROPOMI tropospheric NO₂ · ${yesterday}`, over: true, legend: ['low', 'linear-gradient(90deg,#1a1a5e,#2c7fb8,#41b6c4,#ffffcc,#fd8d3c,#bd0026)', 'high NO₂'] },
+    night: { id: 'VIIRS_Black_Marble', lvl: 8, ext: 'png', date: '2016-01-01', src: 'VIIRS Black Marble night lights (NASA, 2016 composite)' },
   };
+  const url = l => `${B}${l.id}/default/${l.date}/GoogleMapsCompatible_Level${l.lvl}/{z}/{y}/{x}.${l.ext}`;
+  let m, base, over, labels, cur = 'true';
+  function init() {
+    if (!window.L || !$('#satMap')) return;
+    m = L.map('satMap', { zoomControl: true, attributionControl: true, scrollWheelZoom: false, minZoom: 5, maxZoom: 11 }).setView([39.29, -76.62], 8);
+    m.attributionControl.setPrefix('');
+    base = L.tileLayer(url(LY.true), { maxNativeZoom: 9, maxZoom: 11, attribution: 'Imagery: NASA EOSDIS GIBS / Worldview' }).addTo(m);
+    labels = L.tileLayer(`${B}Reference_Labels_15m/default/GoogleMapsCompatible_Level13/{z}/{y}/{x}.png`, { maxNativeZoom: 13, maxZoom: 11, opacity: .9, pane: 'overlayPane' }).addTo(m);
+    L.circle([39.2904, -76.6122], { radius: 12000, color: '#ffffff', weight: 1, dashArray: '4 4', fill: false, interactive: false }).addTo(m);
+    m.on('mousemove', e => { $('#satCoord').textContent = `${e.latlng.lat.toFixed(3)}°N ${Math.abs(e.latlng.lng).toFixed(3)}°W`; });
+    m.on('focus', () => m.scrollWheelZoom.enable()); m.on('blur', () => m.scrollWheelZoom.disable());
+    seg($('#satSeg'), set); set('true');
+  }
+  function set(k) {
+    cur = k;
+    if (over) { over.remove(); over = null; }
+    if (k === 'night') base.setUrl(url(LY.night)); else base.setUrl(url(LY.true));
+    base.options.maxNativeZoom = k === 'night' ? 8 : 9;
+    if (LY[k].over) over = L.tileLayer(url(LY[k]), { maxNativeZoom: LY[k].lvl, maxZoom: 11, opacity: .75 }).addTo(m);
+    labels.bringToFront && labels.bringToFront();
+    $('#satSrc').textContent = LY[k].src;
+    $('#satLegend').innerHTML = LY[k].legend ? `<span>${LY[k].legend[0]}</span><span class="g" style="background:${LY[k].legend[1]}"></span><span>${LY[k].legend[2]}</span>` : '';
+  }
+  return { init, mark(st) { if (!m) return; st.forEach(s => { const a = stnAQI(s, S.mon.latestIdx); if (a == null) return; L.circleMarker([s.lat, s.lon], { radius: 4, color: '#fff', weight: 1, fillColor: col(a), fillOpacity: 1 }).addTo(m).bindTooltip(`${esc(s.name)} · AQI ${a}`); }); } };
 })();
+function clock() {
+  const f = new Intl.DateTimeFormat('en-US', { timeZone: TZ, hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' });
+  const g = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' });
+  const tick = () => { const d = new Date(); $('#clock').innerHTML = `<b>${f.format(d)}</b> ET<br>${g.format(d)} UTC`; };
+  tick(); setInterval(tick, 1000);
+}
 
 /* ---------------- NOW ---------------- */
 function dial(a, label) {
@@ -259,15 +283,15 @@ function dial(a, label) {
   const pt = (frac, r = R) => { const ang = (start + span * frac) * Math.PI / 180; return [cx + r * Math.cos(ang), cy + r * Math.sin(ang)]; };
   const arc = (f0, f1, r = R) => { const [x0, y0] = pt(f0, r), [x1, y1] = pt(f1, r); const large = (f1 - f0) * span > 180 ? 1 : 0; return `M${x0},${y0} A${r},${r} 0 ${large} 1 ${x1},${y1}`; };
   let s = '';
-  CATS.forEach((c, k) => { s += `<path d="${arc(k / n + .006, (k + 1) / n - .006)}" stroke="${S.hc ? c.hc : c.c}" stroke-opacity=".28" stroke-width="16" fill="none" stroke-linecap="round"/>`; });
+  CATS.forEach((c, k) => { s += `<path d="${arc(k / n + .006, (k + 1) / n - .006)}" stroke="${S.hc ? c.hc : c.c}" stroke-opacity=".35" stroke-width="6" fill="none" stroke-linecap="round"/>`; });
   const f = pos(a), C = col(a);
   if (a != null) {
-    s += `<path class="arcv" pathLength="1" d="${arc(0.003, Math.max(0.01, f))}" stroke="${C}" stroke-width="16" fill="none" stroke-linecap="round" style="filter:drop-shadow(0 0 8px ${C})"/>`;
-    const [mx, my] = pt(f); s += `<circle class="knob" cx="${mx}" cy="${my}" r="11" fill="${C}" stroke="var(--bg)" stroke-width="4"/>`;
+    s += `<path class="arcv" pathLength="1" d="${arc(0.003, Math.max(0.01, f))}" stroke="${C}" stroke-width="6" fill="none" stroke-linecap="butt"/>`;
+    const [mx, my] = pt(f); s += `<circle class="knob" cx="${mx}" cy="${my}" r="6" fill="var(--panel)" stroke="${C}" stroke-width="3"/>`;
   }
-  s += `<text id="dialNum" x="${cx}" y="${cy + 8}" text-anchor="middle" style="font:700 60px Inter,sans-serif;fill:var(--text);letter-spacing:-2px">${a ?? '–'}</text>`;
-  s += `<text x="${cx}" y="${cy + 36}" text-anchor="middle" style="font:600 12px Inter,sans-serif;fill:var(--muted);letter-spacing:.1em">US AQI</text>`;
-  s += `<text x="${cx}" y="${cy + 100}" text-anchor="middle" style="font:600 15px Inter,sans-serif;fill:${C}">${a == null ? '' : esc(cat(a).name)}</text>`;
+  s += `<text id="dialNum" x="${cx}" y="${cy + 8}" text-anchor="middle" style="font:500 54px 'IBM Plex Mono',monospace;fill:var(--text);letter-spacing:-2px">${a ?? '–'}</text>`;
+  s += `<text x="${cx}" y="${cy + 36}" text-anchor="middle" style="font:500 11px 'IBM Plex Mono',monospace;fill:var(--muted);letter-spacing:.14em">US AQI</text>`;
+  s += `<text x="${cx}" y="${cy + 100}" text-anchor="middle" style="font:600 14px 'Public Sans',sans-serif;fill:var(--text)">${a == null ? '' : esc(cat(a).name)}</text>`;
   svg.innerHTML = s;
   if (a != null) countUp(svg.querySelector('#dialNum'), a);
   const c = a == null ? null : cat(a);
@@ -315,7 +339,7 @@ function renderNow() {
       <div class="tile"><div class="lab">Wind <span>from ${SECT[sector(w.wind_direction_10m)]}</span></div><div class="num"><span style="display:inline-block;transform:rotate(${w.wind_direction_10m + 180}deg)">↑</span> ${Math.round(w.wind_speed_10m)}<small>mph</small></div></div>
       <div class="tile" title="Boundary-layer height: how deep the air that pollution mixes into is"><div class="lab">Mixing height <span>UV ${uv ?? '–'}</span></div><div class="num">${blh == null ? '–' : Math.round(blh)}<small>m</small></div></div>`;
   }
-  if (S.wx) { Particles.wind(S.wx.current.wind_direction_10m, S.wx.current.wind_speed_10m); Wind.set(S.wx.current.wind_direction_10m, S.wx.current.wind_speed_10m); }
+  if (S.wx) Wind.set(S.wx.current.wind_direction_10m, S.wx.current.wind_speed_10m);
   renderMonList();
 }
 
@@ -401,7 +425,7 @@ function renderMap() {
     m.on('click', () => selectStation(st));
     m.addTo(mkLayer);
   }
-  if (S.surface && pts.length >= 2) surf = L.imageOverlay(idw(pts), MB, { opacity: .42, interactive: false }).addTo(map);
+  if (S.surface && pts.length >= 2) surf = L.imageOverlay(idw(pts), MB, { opacity: .3, interactive: false }).addTo(map);
 }
 function idw(pts) {
   const W = 220, H = 200, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
@@ -476,7 +500,7 @@ function bandPlugin(P) {
   return { id: 'bands', beforeDatasetsDraw(c) {
     const y = c.scales.y, { left, right } = c.chartArea, g = c.ctx; g.save();
     if (P.k === 'us_aqi') {
-      let lo = 0; for (const k of CATS) { const hi = Math.min(k.max, 500); const y0 = y.getPixelForValue(Math.min(hi, y.max)), y1 = y.getPixelForValue(Math.max(lo, y.min)); if (lo < y.max) { g.fillStyle = alpha(S.hc ? k.hc : k.c, .08); g.fillRect(left, y0, right - left, y1 - y0); } lo = hi; }
+      let lo = 0; for (const k of CATS) { const hi = Math.min(k.max, 500); const y0 = y.getPixelForValue(Math.min(hi, y.max)), y1 = y.getPixelForValue(Math.max(lo, y.min)); if (lo < y.max) { g.fillStyle = alpha(S.hc ? k.hc : k.c, .05); g.fillRect(left, y0, right - left, y1 - y0); } lo = hi; }
     } else if (P.ap && BP[P.ap]) {
       g.setLineDash([3, 4]); g.font = '10px JetBrains Mono';
       BP[P.ap].slice(0, 3).forEach((b, k) => { const v = b[1]; if (v > y.max) return; const py = y.getPixelForValue(v); g.strokeStyle = alpha(S.hc ? CATS[k].hc : CATS[k].c, .7); g.beginPath(); g.moveTo(left, py); g.lineTo(right, py); g.stroke(); g.fillStyle = theme().text; g.fillText(`${CATS[k].name.split(' ')[0]} ≤ ${v}`, left + 6, py - 4); });
@@ -502,14 +526,14 @@ function renderTimeline() {
   const data = A.t.map((t, i) => ({ x: t, y: conv(P, A.hourly[P.k][i]) }));
   let xmin = A.t[0], xmax = last;
   if (S.range == 2) { xmin = now - 24 * 3.6e6; xmax = now + 24 * 3.6e6; } else if (S.range == 12) xmin = now - 7 * 864e5; else if (S.range == 30) xmin = now - 30 * 864e5;
-  const colorBy = P.k === 'us_aqi' ? v => col(v) : P.ap ? v => col(aqiOf(P.ap, v)) : null;
+  const colorBy = null;
   const ds = [{
     label: `Model ${P.lab}${P.unit ? ' (' + P.unit + ')' : ''}`, data, borderColor: T.acc, backgroundColor: alpha(T.acc.startsWith('#') ? T.acc : '#5ee7ff', .12),
-    borderWidth: 2.2, pointRadius: 0, tension: .3, fill: P.k !== 'us_aqi', spanGaps: true,
+    borderWidth: 1.6, pointRadius: 0, tension: .25, fill: P.k !== 'us_aqi', spanGaps: true,
     segment: colorBy ? { borderColor: c => colorBy((c.p0.parsed.y + c.p1.parsed.y) / 2) } : undefined
   }];
   const ms = S.obs ? monSeries(P) : null;
-  if (ms) ds.push({ label: `Measured · ${ms.s.name}`, data: ms.data, borderColor: T.fg, backgroundColor: T.fg, borderWidth: 1.3, borderDash: [], pointRadius: 1.6, pointHoverRadius: 4, showLine: true, tension: .2, spanGaps: false });
+  if (ms) ds.push({ label: `Measured · ${ms.s.name}`, data: ms.data, borderColor: '#d4a72c', backgroundColor: '#d4a72c', borderWidth: 1.4, borderDash: [], pointRadius: 0, pointHoverRadius: 4, showLine: true, tension: .2, spanGaps: false });
   const ymax = Math.max(...data.filter(p => p.x >= xmin && p.x <= xmax && p.y != null).map(p => p.y), ...(ms ? ms.data.filter(p => p.y != null && p.x >= xmin).map(p => p.y) : [0]));
   mkChart('tlChart', {
     type: 'line', data: { datasets: ds }, plugins: [bandPlugin(P), nowShadePlugin()],
@@ -552,7 +576,7 @@ function renderPlan() {
   for (const w of wins) { if (pick.every(p => Math.abs(p.k - w.k) >= 3)) pick.push(w); if (pick.length === 3) break; }
   const best = new Set(pick.flatMap(p => [p.k, p.k + 1]));
   $('#strip').innerHTML = hrs.map((o, k) => `<div class="${best.has(k) ? 'best' : ''}" title="${fmtHM.format(o.t)} · AQI ${o.aqi ?? '–'} · ${o.tf == null ? '' : Math.round(o.tf) + '°F · '}rain ${o.pp}% · UV ${(+o.uv).toFixed(1)}"
-     style="background:${col(o.aqi)};opacity:${o.day ? 1 : .38}"><span style="position:absolute;bottom:2px;left:0;right:0;text-align:center;font-size:10px;color:${ink(col(o.aqi))}">${o.pp >= 50 ? '☂' : o.uv >= 6 ? '☀' : ''}</span></div>`).join('');
+     style="background:${col(o.aqi)};opacity:${o.day ? 1 : .38}">${o.pp >= 50 ? '<span class="mk r"></span>' : ''}${o.uv >= 6 ? '<span class="mk u"></span>' : ''}</div>`).join('');
   $('#stripL').innerHTML = hrs.map(o => `<span>${o.h === 0 ? `<b style="color:var(--text)">${lp(o.t).wdn}</b>` : o.h % 6 === 0 ? hlab(o.h) : ''}</span>`).join('');
   $('#wins').innerHTML = pick.length ? pick.map((p, r) => {
     const a = hrs[p.k], b = hrs[p.k + 1], aq = Math.round(mean([a.aqi, b.aqi])), tf = mean([a.tf, b.tf]);
@@ -562,7 +586,7 @@ function renderPlan() {
 }
 
 /* ---------------- PATTERNS ---------------- */
-const PLASMA = ['#0d0887', '#5302a3', '#8b0aa5', '#b83289', '#db5c68', '#f48849', '#febd2a', '#f0f921'];
+const PLASMA = ['#440154', '#46327e', '#365c8d', '#277f8e', '#1fa187', '#4ac16d', '#a0da39', '#fde725'];
 function ramp(f) { f = Math.max(0, Math.min(1, f)); const x = f * (PLASMA.length - 1), i = Math.floor(x), r = x - i; if (i >= PLASMA.length - 1) return PLASMA.at(-1); const a = parseInt(PLASMA[i].slice(1), 16), b = parseInt(PLASMA[i + 1].slice(1), 16); const m = s => Math.round(((a >> s) & 255) * (1 - r) + ((b >> s) & 255) * r); return `rgb(${m(16)},${m(8)},${m(0)})`; }
 function renderPatterns() {
   if (!S.air || !S.wx) return;
@@ -676,7 +700,7 @@ $('#dlMon').onclick = () => {
 /* ---------------- location & theme ---------------- */
 async function setLocation(lat, lon, name) {
   S.loc = { lat, lon, name }; store.set('ba-loc', S.loc);
-  $('#locPill').textContent = '📍 ' + name;
+  $('#locPill').textContent = name;
   if (map) drawYou();
   toast('Loading data for ' + name + '…', 1500);
   try { await loadModel(); } catch (e) { toast('Model data failed to load — try again'); return; }
@@ -701,7 +725,7 @@ function rerenderAll() {
 }
 
 /* ---------------- boot ---------------- */
-function themeIcon() { $('#themeBtn').textContent = document.documentElement.dataset.theme === 'light' ? '☾' : '☀'; }
+function themeIcon() { $('#themeBtn').innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 0 0 17z" fill="currentColor"/></svg>'; }
 themeIcon();
 function motion() {
   const els = $$('main .card, main .sec-head');
@@ -716,14 +740,13 @@ function motion() {
   secs.forEach(s => nio.observe(s));
 }
 async function boot() {
-  Chart.defaults.font.family = 'Inter, system-ui, sans-serif';
-  if (window.Skyline) { Skyline.build($('#skyline')); Skyline.set({ aqi: null, hour: lp(Date.now()).h }); }
-  skeleton(); motion();
-  $('#locPill').textContent = '📍 ' + S.loc.name;
+  Chart.defaults.font.family = "'IBM Plex Mono', ui-monospace, monospace"; Chart.defaults.font.size = 11;
+  skeleton(); motion(); clock(); Sat.init();
+  $('#locPill').textContent = S.loc.name;
   renderAqiTable(); bindMap(); bindTimeline(); initMap();
   await loadMon();
   if (S.mon) { $('#timeSlider').max = S.mon.t.length - 1; $('#timeSlider').value = S.tIdx; }
-  renderMap(); renderMonList(); renderTicker();
+  renderMap(); renderMonList(); renderTicker(); if (S.mon) Sat.mark(S.mon.stations);
   try { await loadModel(); } catch (e) { toast('Could not reach the forecast model. Retrying in 30 s.'); setTimeout(boot, 30000); return; }
   renderNow(); renderTimeline(); renderPlan(); renderPatterns(); renderValidation(); renderRegion();
   setInterval(async () => {
