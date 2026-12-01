@@ -240,8 +240,8 @@ const Sat = (() => {
   const yesterday = ymd(new Date(Date.now() - 864e5));
   const LY = {
     true: { id: 'VIIRS_NOAA20_CorrectedReflectance_TrueColor', lvl: 9, ext: 'jpg', date: yesterday, src: `VIIRS NOAA-20 corrected reflectance (true color) · ${yesterday}` },
-    aod: { id: 'MODIS_Combined_Value_Added_AOD', lvl: 6, ext: 'png', date: yesterday, src: `MODIS Terra+Aqua aerosol optical depth · ${yesterday}`, over: true, legend: ['AOD 0', 'linear-gradient(90deg,#fffdcd,#fcd37f,#f68b34,#d7301f,#7f0000)', '≥1.0'] },
-    no2: { id: 'TROPOMI_L2_Nitrogen_Dioxide_Tropospheric_Column', lvl: 6, ext: 'png', date: yesterday, src: `Sentinel-5P TROPOMI tropospheric NO₂ · ${yesterday}`, over: true, legend: ['low', 'linear-gradient(90deg,#1a1a5e,#2c7fb8,#41b6c4,#ffffcc,#fd8d3c,#bd0026)', 'high NO₂'] },
+    aod: { id: 'MODIS_Combined_Value_Added_AOD', lvl: 6, ext: 'png', date: yesterday, src: `MODIS Terra+Aqua aerosol optical depth · ${yesterday}`, over: true, legendImg: 'https://gibs.earthdata.nasa.gov/legends/MODIS_Combined_Value_Added_AOD_H.svg' },
+    no2: { id: 'TROPOMI_L2_Nitrogen_Dioxide_Tropospheric_Column', lvl: 6, ext: 'png', date: yesterday, src: `Sentinel-5P TROPOMI tropospheric NO₂ · ${yesterday}`, over: true, legend: ['lower', 'linear-gradient(90deg,#fff6c2,#f7cf6a,#e88a2e,#a8461a,#5a2108)', 'higher NO₂ column'] },
     night: { id: 'VIIRS_Black_Marble', lvl: 8, ext: 'png', date: '2016-01-01', src: 'VIIRS Black Marble night lights (NASA, 2016 composite)' },
   };
   const url = l => `${B}${l.id}/default/${l.date}/GoogleMapsCompatible_Level${l.lvl}/{z}/{y}/{x}.${l.ext}`;
@@ -265,7 +265,7 @@ const Sat = (() => {
     base.options.maxNativeZoom = k === 'night' ? 8 : 9;
     if (LY[k].over) over = L.tileLayer(url(LY[k]), { maxNativeZoom: LY[k].lvl, maxZoom: 11, opacity: .75 }).addTo(m);
     $('#satSrc').textContent = LY[k].src;
-    $('#satLegend').innerHTML = LY[k].legend ? `<span>${LY[k].legend[0]}</span><span class="g" style="background:${LY[k].legend[1]}"></span><span>${LY[k].legend[2]}</span>` : '';
+    $('#satLegend').innerHTML = LY[k].legendImg ? `<img src="${LY[k].legendImg}" alt="AOD colour scale" style="height:26px;max-width:260px;background:#fff;border-radius:2px">` : LY[k].legend ? `<span>${LY[k].legend[0]}</span><span class="g" style="background:${LY[k].legend[1]}"></span><span>${LY[k].legend[2]}</span>` : '';
   }
   return { init, mark(st) { if (!m) return; st.forEach(s => { const a = stnAQI(s, S.mon.latestIdx); if (a == null) return; L.circleMarker([s.lat, s.lon], { radius: 4, color: '#fff', weight: 1, fillColor: col(a), fillOpacity: 1 }).addTo(m).bindTooltip(`${esc(s.name)} · AQI ${a}`); }); } };
 })();
