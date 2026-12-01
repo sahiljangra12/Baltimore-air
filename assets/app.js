@@ -251,7 +251,8 @@ const Sat = (() => {
     m = L.map('satMap', { zoomControl: true, attributionControl: true, scrollWheelZoom: false, minZoom: 5, maxZoom: 11 }).setView([39.29, -76.62], 8);
     m.attributionControl.setPrefix('');
     base = L.tileLayer(url(LY.true), { maxNativeZoom: 9, maxZoom: 11, attribution: 'Imagery: NASA EOSDIS GIBS / Worldview' }).addTo(m);
-    labels = L.tileLayer(`${B}Reference_Labels_15m/default/GoogleMapsCompatible_Level13/{z}/{y}/{x}.png`, { maxNativeZoom: 13, maxZoom: 11, opacity: .9, pane: 'overlayPane' }).addTo(m);
+    m.createPane('satLabels'); m.getPane('satLabels').style.zIndex = 380; m.getPane('satLabels').style.pointerEvents = 'none';
+    labels = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', { maxZoom: 11, opacity: .85, pane: 'satLabels', attribution: 'Labels &copy; Esri' }).addTo(m);
     L.circle([39.2904, -76.6122], { radius: 12000, color: '#ffffff', weight: 1, dashArray: '4 4', fill: false, interactive: false }).addTo(m);
     m.on('mousemove', e => { $('#satCoord').textContent = `${e.latlng.lat.toFixed(3)}°N ${Math.abs(e.latlng.lng).toFixed(3)}°W`; });
     m.on('focus', () => m.scrollWheelZoom.enable()); m.on('blur', () => m.scrollWheelZoom.disable());
@@ -263,7 +264,6 @@ const Sat = (() => {
     if (k === 'night') base.setUrl(url(LY.night)); else base.setUrl(url(LY.true));
     base.options.maxNativeZoom = k === 'night' ? 8 : 9;
     if (LY[k].over) over = L.tileLayer(url(LY[k]), { maxNativeZoom: LY[k].lvl, maxZoom: 11, opacity: .75 }).addTo(m);
-    labels.bringToFront && labels.bringToFront();
     $('#satSrc').textContent = LY[k].src;
     $('#satLegend').innerHTML = LY[k].legend ? `<span>${LY[k].legend[0]}</span><span class="g" style="background:${LY[k].legend[1]}"></span><span>${LY[k].legend[2]}</span>` : '';
   }
