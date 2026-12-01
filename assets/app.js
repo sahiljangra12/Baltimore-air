@@ -130,7 +130,7 @@ async function loadModel() {
   const { lat, lon } = S.loc, tz = encodeURIComponent(TZ);
   const [air, wx] = await Promise.all([
     getJSON(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lon}&hourly=${AIRV}&current=${AIRV}&past_days=92&forecast_days=5&timeformat=unixtime&timezone=${tz}`),
-    getJSON(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&hourly=${WXV}&current=temperature_2m,relative_humidity_2m,wind_speed_10m,wind_direction_10m&past_days=92&forecast_days=5&timeformat=unixtime&timezone=${tz}&wind_speed_unit=mph&temperature_unit=fahrenheit`)
+    getJSON(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&hourly=${WXV}&current=temperature_2m,relative_humidity_2m,wind_speed_10m,wind_direction_10m&past_days=92&forecast_days=5&timeformat=unixtime&timezone=${tz}&wind_speed_unit=mph&temperature_unit=fahrenheit`).catch(() => getJSON(`https://historical-forecast-api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&hourly=${WXV}&current=temperature_2m,relative_humidity_2m,wind_speed_10m,wind_direction_10m&past_days=92&forecast_days=5&timeformat=unixtime&timezone=${tz}&wind_speed_unit=mph&temperature_unit=fahrenheit`))
   ]);
   air.t = air.hourly.time.map(x => x * 1000);
   wx.t = wx.hourly.time.map(x => x * 1000);
