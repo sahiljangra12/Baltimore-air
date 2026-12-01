@@ -233,46 +233,97 @@ function renderTicker() {
   $('#ticker').innerHTML = items + items;
 }
 
-/* ---------------- NASA satellite panel (GIBS WMTS) ---------------- */
+/* ---------------- shared MapLibre helpers ---------------- */
+const STYLE = 'https://tiles.openfreemap.org/styles/liberty';   // bright vector basemap (OpenFreeMap / OpenMapTiles / OSM)
+const GL_OK = (() => { try { const c = document.createElement('canvas'); return !!(window.maplibregl && (c.getContext('webgl2') || c.getContext('webgl'))); } catch (e) { return false; } })();
+const MAP_ATTR = '<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>';
+const firstSymbol = m => (m.getStyle().layers.find(l => l.type === 'symbol') || {}).id;
+const FONT_B = ['Noto Sans Bold'], FONT_R = ['Noto Sans Regular'];
+function glMap(id, opts = {}) {
+  if (!GL_OK) { $('#' + id).innerHTML = '<div class="notice" style="margin:16px">Interactive maps need WebGL, which this browser has turned off.</div>'; return null; }
+  const m = new maplibregl.Map({ container: id, style: STYLE, center: [-76.62, 39.29], zoom: 9.4, minZoom: 5, maxZoom: 17, attributionControl: false, cooperativeGestures: true, dragRotate: true, ...opts });
+  m.addControl(new maplibregl.AttributionControl({ compact: true, customAttribution: MAP_ATTR }), 'bottom-right');
+  m.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
+  m.addControl(new maplibregl.FullscreenControl(), 'top-right');
+  m.addControl(new maplibregl.ScaleControl({ unit: 'imperial', maxWidth: 110 }), 'bottom-left');
+  return m;
+}
+// administrative boundaries (U.S. Census TIGERweb via scripts/fetch_boundaries.py) drawn under the labels
+function addBoundaries(m) {
+  const before = firstSymbol(m);
+  m.addSource('bnd', { type: 'geojson', data: 'data/boundaries.geojson' });
+  m.addLayer({ id: 'bnd-city-fill', type: 'fill', source: 'bnd', filter: ['==', ['get', 'geoid'], '24510'], paint: { 'fill-color': '#0b5cd5', 'fill-opacity': .05 } }, before);
+  m.addLayer({ id: 'bnd-county', type: 'line', source: 'bnd', filter: ['all', ['==', ['get', 'kind'], 'county'], ['!=', ['get', 'geoid'], '24510']], paint: { 'line-color': '#59636e', 'line-width': ['interpolate', ['linear'], ['zoom'], 7, .6, 12, 1.4], 'line-dasharray': [3, 2], 'line-opacity': .7 } }, before);
+  m.addLayer({ id: 'bnd-state', type: 'line', source: 'bnd', filter: ['==', ['get', 'kind'], 'state'], paint: { 'line-color': '#3d4550', 'line-width': ['interpolate', ['linear'], ['zoom'], 6, 1.2, 12, 2.6], 'line-opacity': .75 } }, before);
+  m.addLayer({ id: 'bnd-city-casing', type: 'line', source: 'bnd', filter: ['==', ['get', 'geoid'], '24510'], paint: { 'line-color': '#ffffff', 'line-width': ['interpolate', ['linear'], ['zoom'], 7, 3.5, 13, 7], 'line-opacity': .9 } });
+  m.addLayer({ id: 'bnd-city', type: 'line', source: 'bnd', filter: ['==', ['get', 'geoid'], '24510'], paint: { 'line-color': '#0b5cd5', 'line-width': ['interpolate', ['linear'], ['zoom'], 7, 1.6, 13, 3.4] } });
+  m.addLayer({ id: 'bnd-county-label', type: 'symbol', source: 'bnd', filter: ['==', ['get', 'kind'], 'county'], minzoom: 8.5, maxzoom: 12,
+    layout: { 'symbol-placement': 'line', 'text-field': ['upcase', ['get', 'name']], 'text-font': FONT_R, 'text-size': 10, 'text-letter-spacing': .12, 'symbol-spacing': 420, 'text-offset': [0, -.7] },
+    paint: { 'text-color': '#4b5563', 'text-halo-color': '#ffffff', 'text-halo-width': 1.4 } });
+}
+function boundaryImageryMode(m, on) {
+  if (!m.getLayer('bnd-county')) return;
+  m.setPaintProperty('bnd-county', 'line-color', on ? '#ffffff' : '#59636e');
+  m.setPaintProperty('bnd-state', 'line-color', on ? '#ffffff' : '#3d4550');
+  m.setPaintProperty('bnd-city', 'line-color', on ? '#ffd166' : '#0b5cd5');
+  m.setPaintProperty('bnd-city-casing', 'line-color', on ? '#000000' : '#ffffff');
+  m.setPaintProperty('bnd-city-fill', 'fill-opacity', on ? 0 : .05);
+  m.setPaintProperty('bnd-county-label', 'text-color', on ? '#ffffff' : '#4b5563');
+  m.setPaintProperty('bnd-county-label', 'text-halo-color', on ? '#000000' : '#ffffff');
+}
+function stationsGeoJSON(i, metric = 'aqi') {
+  const f = [];
+  if (S.mon) for (const st of S.mon.stations) {
+    const has = metric === 'aqi' || st.series[metric] || st.series[metric + '_aqi']; if (!has) continue;
+    const a = stnAQI(st, i, metric), c = col(a);
+    f.push({ type: 'Feature', geometry: { type: 'Point', coordinates: [st.lon, st.lat] }, properties: { id: st.id, name: st.name, aqi: a ?? -1, label: a == null ? '' : String(a), c: a == null ? '#8a96a3' : c, ink: a == null ? '#ffffff' : ink(c) } });
+  }
+  return { type: 'FeatureCollection', features: f };
+}
+
+/* ---------------- Regional panel: bright map + NASA GIBS layers ---------------- */
 const Sat = (() => {
   const B = 'https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/';
   const ymd = d => new Intl.DateTimeFormat('en-CA', { timeZone: 'UTC' }).format(d);
   const yesterday = ymd(new Date(Date.now() - 864e5));
   const LY = {
-    map: { src: 'OpenFreeMap street map · U.S. Census TIGER boundaries' },
-    true: { id: 'VIIRS_NOAA20_CorrectedReflectance_TrueColor', lvl: 9, ext: 'jpg', date: yesterday, src: `VIIRS NOAA-20 corrected reflectance (true color) · ${yesterday}` },
+    map: { src: 'Street map: OpenFreeMap · boundaries: U.S. Census TIGER' },
+    true: { id: 'VIIRS_NOAA20_CorrectedReflectance_TrueColor', lvl: 9, ext: 'jpg', date: yesterday, src: `VIIRS NOAA-20 true color · ${yesterday}` },
     aod: { id: 'MODIS_Combined_Value_Added_AOD', lvl: 6, ext: 'png', date: yesterday, src: `MODIS Terra+Aqua aerosol optical depth · ${yesterday}`, over: true, legendImg: 'https://gibs.earthdata.nasa.gov/legends/MODIS_Combined_Value_Added_AOD_H.svg' },
     no2: { id: 'TROPOMI_L2_Nitrogen_Dioxide_Tropospheric_Column', lvl: 6, ext: 'png', date: yesterday, src: `Sentinel-5P TROPOMI tropospheric NO₂ · ${yesterday}`, over: true, legend: ['lower', 'linear-gradient(90deg,#fff6c2,#f7cf6a,#e88a2e,#a8461a,#5a2108)', 'higher NO₂ column'] },
-    night: { id: 'VIIRS_Black_Marble', lvl: 8, ext: 'png', date: '2016-01-01', src: 'VIIRS Black Marble night lights (NASA, 2016 composite)' },
+    night: { id: 'VIIRS_Black_Marble', lvl: 8, ext: 'png', date: '2016-01-01', src: 'VIIRS Black Marble night lights (2016 composite)' },
   };
-  const url = l => `${B}${l.id}/default/${l.date}/GoogleMapsCompatible_Level${l.lvl}/{z}/{y}/{x}.${l.ext}`;
-  let m, base, over, labels, vec, cur = 'map';
+  const tiles = l => [`${B}${l.id}/default/${l.date}/GoogleMapsCompatible_Level${l.lvl}/{z}/{y}/{x}.${l.ext}`];
+  let m, cur = 'map', ready = false;
   function init() {
-    if (!window.L || !$('#satMap')) return;
-    m = L.map('satMap', { zoomControl: true, attributionControl: true, scrollWheelZoom: false, minZoom: 5, maxZoom: 11 }).setView([39.3, -76.62], 9);
-    m.attributionControl.setPrefix('');
-    base = L.tileLayer(url(LY.true), { maxNativeZoom: 9, maxZoom: 11, attribution: 'Imagery: NASA EOSDIS GIBS / Worldview' }).addTo(m);
-    m.createPane('satLabels'); m.getPane('satLabels').style.zIndex = 380; m.getPane('satLabels').style.pointerEvents = 'none';
-    labels = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', { maxZoom: 11, opacity: .85, pane: 'satLabels', attribution: 'Labels &copy; Esri' });
-    vec = brightLayer();
-    m.on('mousemove', e => { $('#satCoord').textContent = `${e.latlng.lat.toFixed(3)}°N ${Math.abs(e.latlng.lng).toFixed(3)}°W`; });
-    m.on('focus', () => m.scrollWheelZoom.enable()); m.on('blur', () => m.scrollWheelZoom.disable());
-    seg($('#satSeg'), set); set('map');
+    m = glMap('satMap', { zoom: 8.7, center: [-76.62, 39.3] }); if (!m) return;
+    m.on('load', () => {
+      const before = firstSymbol(m);
+      for (const k of ['true', 'night', 'aod', 'no2']) {
+        m.addSource('g-' + k, { type: 'raster', tiles: tiles(LY[k]), tileSize: 256, maxzoom: LY[k].lvl, attribution: 'Imagery: NASA EOSDIS GIBS' + (k === 'no2' ? ' · Copernicus Sentinel-5P' : '') });
+        m.addLayer({ id: 'g-' + k, type: 'raster', source: 'g-' + k, layout: { visibility: 'none' }, paint: { 'raster-opacity': LY[k].over ? .72 : 1, 'raster-fade-duration': 200 } }, before);
+      }
+      addBoundaries(m);
+      m.addSource('stn', { type: 'geojson', data: stationsGeoJSON(S.latestIdx) });
+      m.addLayer({ id: 'stn', type: 'circle', source: 'stn', filter: ['>=', ['get', 'aqi'], 0], paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 7, 4, 12, 9], 'circle-color': ['get', 'c'], 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 1.5 } });
+      const pop = new maplibregl.Popup({ closeButton: false, offset: 10 });
+      m.on('mouseenter', 'stn', e => { m.getCanvas().style.cursor = 'pointer'; const p = e.features[0].properties; pop.setLngLat(e.features[0].geometry.coordinates).setHTML(`<b>${esc(p.name)}</b><br><span class="mono">AQI ${p.label}</span>`).addTo(m); });
+      m.on('mouseleave', 'stn', () => { m.getCanvas().style.cursor = ''; pop.remove(); });
+      ready = true; set(cur);
+    });
+    m.on('mousemove', e => { $('#satCoord').textContent = `${e.lngLat.lat.toFixed(3)}°N ${Math.abs(e.lngLat.lng).toFixed(3)}°W`; });
+    seg($('#satSeg'), set);
   }
   function set(k) {
-    cur = k;
-    if (over) { over.remove(); over = null; }
-    const isMap = k === 'map';
-    if (isMap) { if (m.hasLayer(base)) base.remove(); if (m.hasLayer(labels)) labels.remove(); if (!m.hasLayer(vec)) vec.addTo(m); }
-    else { if (m.hasLayer(vec)) vec.remove(); if (!m.hasLayer(base)) base.addTo(m); if (!m.hasLayer(labels)) labels.addTo(m); base.setUrl(url(k === 'night' ? LY.night : LY.true)); }
-    drawBoundaries(m, !isMap);
-    $('.sat').classList.toggle('bright', isMap);
-    base.options.maxNativeZoom = k === 'night' ? 8 : 9;
-    if (!isMap && LY[k].over) over = L.tileLayer(url(LY[k]), { maxNativeZoom: LY[k].lvl, maxZoom: 11, opacity: .75 }).addTo(m);
+    cur = k; if (!ready) return;
+    const vis = { true: k === 'true' || k === 'aod' || k === 'no2', night: k === 'night', aod: k === 'aod', no2: k === 'no2' };
+    for (const id in vis) m.setLayoutProperty('g-' + id, 'visibility', vis[id] ? 'visible' : 'none');
+    boundaryImageryMode(m, k !== 'map');
+    $('.sat').classList.toggle('bright', k === 'map');
     $('#satSrc').textContent = LY[k].src;
     $('#satLegend').innerHTML = LY[k].legendImg ? `<img src="${LY[k].legendImg}" alt="AOD colour scale" style="height:26px;max-width:260px;background:#fff;border-radius:2px">` : LY[k].legend ? `<span>${LY[k].legend[0]}</span><span class="g" style="background:${LY[k].legend[1]}"></span><span>${LY[k].legend[2]}</span>` : '';
   }
-  return { init, mark(st) { if (!m) return; st.forEach(s => { const a = stnAQI(s, S.mon.latestIdx); if (a == null) return; L.circleMarker([s.lat, s.lon], { radius: 4, color: '#fff', weight: 1, fillColor: col(a), fillOpacity: 1 }).addTo(m).bindTooltip(`${esc(s.name)} · AQI ${a}`); }); } };
+  return { init, mark() { if (ready && m.getSource('stn')) m.getSource('stn').setData(stationsGeoJSON(S.latestIdx)); } };
 })();
 function clock() {
   const f = new Intl.DateTimeFormat('en-US', { timeZone: TZ, hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' });
@@ -362,98 +413,93 @@ $('#monList').addEventListener('click', e => {
   const m = e.target.closest('.mon'); if (!m) return;
   const st = S.mon.stations.find(s => s.id === m.dataset.id); if (!st) return;
   document.getElementById('map-sec').scrollIntoView({ behavior: 'smooth' });
-  setTimeout(() => { map.flyTo([st.lat, st.lon], 11); selectStation(st); }, 400);
+  setTimeout(() => { if (map) map.flyTo({ center: [st.lon, st.lat], zoom: 11.5, speed: .9 }); selectStation(st); }, 450);
 });
 
-/* ---------------- MAP ---------------- */
-let map, tiles, mkLayer, surf, youMk;
+/* ---------------- MONITOR MAP (MapLibre GL) ---------------- */
+let map, youMk, mapReady = false, mapPop;
 const MB = [[38.30, -77.90], [40.25, -75.30]];
-// Crisp vector basemap (OpenFreeMap / OpenMapTiles, rendered with MapLibre GL); raster fallback if WebGL is unavailable
-const styleUrl = () => 'https://tiles.openfreemap.org/styles/liberty';   // always the bright map
-const hasGL = (() => { try { const c = document.createElement('canvas'); return !!(window.maplibregl && L.maplibreGL && (c.getContext('webgl2') || c.getContext('webgl'))); } catch (e) { return false; } })();
-const brightLayer = (opts = {}) => hasGL ? L.maplibreGL({ style: styleUrl(), attribution: MAP_ATTR, interactive: false, ...opts })
-  : L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '&copy; OpenStreetMap contributors', ...opts });
-// administrative boundaries (U.S. Census TIGERweb, built by scripts/fetch_boundaries.py)
-let _bnd; const boundaries = () => _bnd || (_bnd = fetch('data/boundaries.geojson').then(r => r.ok ? r.json() : null).catch(() => null));
-function drawBoundaries(m, onImagery = false) {
-  boundaries().then(g => {
-    if (!g || !m) return;
-    const line = onImagery ? '#ffffff' : '#5b6675';
-    const feats = k => ({ type: 'FeatureCollection', features: g.features.filter(f => f.properties.kind === k) });
-    const lyr = [];
-    lyr.push(L.geoJSON(feats('county'), { interactive: false, style: f => f.properties.geoid === '24510'
-      ? { color: onImagery ? '#ffd166' : '#0b5cd5', weight: 2.6, fillColor: '#0b5cd5', fillOpacity: onImagery ? 0 : .05, opacity: 1 }
-      : { color: line, weight: .9, opacity: onImagery ? .55 : .55, fill: false, dashArray: '3 3' } }).addTo(m));
-    lyr.push(L.geoJSON(feats('state'), { interactive: false, style: { color: line, weight: 1.8, opacity: onImagery ? .8 : .7, fill: false } }).addTo(m));
-    const city = g.features.find(f => f.properties.geoid === '24510');
-    if (city) lyr.push(L.marker([39.386, -76.612], { interactive: false, icon: L.divIcon({ className: 'bnd-label' + (onImagery ? ' img' : ''), html: 'BALTIMORE CITY', iconSize: [120, 14] }) }).addTo(m));
-    (m._bnd || []).forEach(l => l.remove()); m._bnd = lyr;
-  });
-}
-const MAP_ATTR = '<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> &copy; <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> · Monitors: EPA AirNow';
-
+const IDW_COORDS = [[MB[0][1], MB[1][0]], [MB[1][1], MB[1][0]], [MB[1][1], MB[0][0]], [MB[0][1], MB[0][0]]];
+const BLANK = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=';
 function initMap() {
-  map = L.map('map', { zoomControl: true, attributionControl: true, scrollWheelZoom: false }).setView([39.29, -76.62], 10);
-  tiles = brightLayer().addTo(map);
-  drawBoundaries(map);
-  mkLayer = L.layerGroup().addTo(map);
-  map.on('click', e => setLocation(+e.latlng.lat.toFixed(4), +e.latlng.lng.toFixed(4), `Point ${e.latlng.lat.toFixed(3)}, ${e.latlng.lng.toFixed(3)}`));
-  map.on('focus', () => map.scrollWheelZoom.enable()); map.on('blur', () => map.scrollWheelZoom.disable());
-  drawYou(); Wind.init();
   $('#legend').innerHTML = CATS.map(c => `<i style="background:${S.hc ? c.hc : c.c}"></i>`).join('');
+  map = glMap('map', { zoom: 9.6, center: [-76.62, 39.3] }); if (!map) return;
+  map.on('load', () => {
+    const before = firstSymbol(map);
+    map.addSource('idw', { type: 'image', url: BLANK, coordinates: IDW_COORDS });
+    map.addLayer({ id: 'idw', type: 'raster', source: 'idw', layout: { visibility: 'none' }, paint: { 'raster-opacity': .5, 'raster-fade-duration': 0 } }, before);
+    addBoundaries(map);
+    map.addSource('stations', { type: 'geojson', data: stationsGeoJSON(S.tIdx, S.metric) });
+    map.addLayer({ id: 'stn-halo', type: 'circle', source: 'stations', filter: ['>=', ['get', 'aqi'], 0], paint: { 'circle-radius': 22, 'circle-color': ['get', 'c'], 'circle-opacity': .18, 'circle-blur': .4 } });
+    map.addLayer({ id: 'stn', type: 'circle', source: 'stations', paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 7, 9, 12, 15], 'circle-color': ['get', 'c'], 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 2, 'circle-opacity': ['case', ['<', ['get', 'aqi'], 0], .6, 1] } });
+    map.addLayer({ id: 'stn-label', type: 'symbol', source: 'stations', layout: { 'text-field': ['get', 'label'], 'text-font': FONT_B, 'text-size': ['interpolate', ['linear'], ['zoom'], 7, 10, 12, 13], 'text-allow-overlap': true, 'text-ignore-placement': true }, paint: { 'text-color': ['get', 'ink'] } });
+    map.addLayer({ id: 'stn-name', type: 'symbol', source: 'stations', minzoom: 10.5, layout: { 'text-field': ['get', 'name'], 'text-font': FONT_B, 'text-size': 11, 'text-offset': [0, 1.7], 'text-anchor': 'top', 'text-optional': true }, paint: { 'text-color': '#1f2933', 'text-halo-color': '#ffffff', 'text-halo-width': 1.6 } });
+    mapPop = new maplibregl.Popup({ closeButton: false, offset: 14 });
+    map.on('mouseenter', 'stn', e => { map.getCanvas().style.cursor = 'pointer'; const p = e.features[0].properties; mapPop.setLngLat(e.features[0].geometry.coordinates).setHTML(`<b>${esc(p.name)}</b><br><span class="mono">${S.metric === 'aqi' ? 'AQI' : S.metric.toUpperCase() + ' AQI'} ${p.label || '–'}</span>`).addTo(map); });
+    map.on('mouseleave', 'stn', () => { map.getCanvas().style.cursor = ''; mapPop.remove(); });
+    map.on('click', e => {
+      const hit = map.queryRenderedFeatures(e.point, { layers: ['stn'] })[0];
+      if (hit) { const st = S.mon && S.mon.stations.find(s => s.id === hit.properties.id); if (st) selectStation(st); return; }
+      setLocation(+e.lngLat.lat.toFixed(4), +e.lngLat.lng.toFixed(4), `Point ${e.lngLat.lat.toFixed(3)}, ${Math.abs(e.lngLat.lng).toFixed(3)}°W`);
+    });
+    mapReady = true; renderMap(); pulse();
+  });
+  drawYou(); Wind.init();
+}
+function pulse() {   // gentle "live" breathing on the monitor halos
+  if (RM || !mapReady) return;
+  let t0 = performance.now();
+  const step = now => { const k = ((now - t0) % 2600) / 2600; if (map.getLayer('stn-halo') && !document.hidden) { map.setPaintProperty('stn-halo', 'circle-radius', 14 + 16 * k); map.setPaintProperty('stn-halo', 'circle-opacity', .32 * (1 - k)); } requestAnimationFrame(step); };
+  requestAnimationFrame(step);
 }
 const Wind = (() => {
-  let cv, ctx, P = [], dir = 270, mph = 5, on = true, raf, vis = false;
+  let cv, ctx, P = [], dir = 270, mph = 5, on = true, raf, vis = false, dpr = 1;
+  function size() { const r = $('#map').getBoundingClientRect(); dpr = Math.min(2, devicePixelRatio || 1); cv.width = r.width * dpr; cv.height = r.height * dpr; cv.style.width = r.width + 'px'; cv.style.height = r.height + 'px'; }
   function init() {
+    if (!$('#map')) return;
     cv = document.createElement('canvas'); cv.id = 'windCanvas'; $('#map').appendChild(cv); ctx = cv.getContext('2d');
-    const rs = () => { const r = $('#map').getBoundingClientRect(); cv.width = r.width; cv.height = r.height; }; rs(); addEventListener('resize', rs);
-    P = Array.from({ length: 160 }, () => ({ x: Math.random() * cv.width, y: Math.random() * cv.height, age: Math.random() * 120 }));
+    size(); addEventListener('resize', size);
+    P = Array.from({ length: 220 }, () => ({ x: Math.random() * cv.width, y: Math.random() * cv.height, age: Math.random() * 120 }));
     new IntersectionObserver(e => { vis = e[0].isIntersecting; loop(); }).observe($('#map'));
+    document.addEventListener('visibilitychange', loop);
   }
   function loop() {
     cancelAnimationFrame(raf); if (!ctx) return;
     if (!on || !vis || RM || document.hidden) { ctx.clearRect(0, 0, cv.width, cv.height); return; }
-    const light = document.documentElement.dataset.theme === 'light';
-    ctx.globalCompositeOperation = 'destination-in'; ctx.fillStyle = 'rgba(0,0,0,.90)'; ctx.fillRect(0, 0, cv.width, cv.height);
+    ctx.globalCompositeOperation = 'destination-in'; ctx.fillStyle = 'rgba(0,0,0,.92)'; ctx.fillRect(0, 0, cv.width, cv.height);
     ctx.globalCompositeOperation = 'source-over';
-    const to = (dir + 180) * Math.PI / 180, sp = .6 + Math.min(25, mph) * .22, dx = Math.sin(to) * sp, dy = -Math.cos(to) * sp;
-    ctx.strokeStyle = 'rgba(15,23,42,.42)';   // basemap is always bright ctx.lineWidth = 1.1; ctx.beginPath();
+    const to = (dir + 180) * Math.PI / 180, sp = (.6 + Math.min(25, mph) * .2) * dpr, dx = Math.sin(to) * sp, dy = -Math.cos(to) * sp;
+    ctx.strokeStyle = 'rgba(30,64,120,.45)'; ctx.lineWidth = 1.2 * dpr; ctx.beginPath();
     for (const q of P) {
-      const nx = q.x + dx + Math.sin((q.y + q.age) * .03) * .3, ny = q.y + dy + Math.cos((q.x + q.age) * .03) * .3;
+      const nx = q.x + dx + Math.sin((q.y + q.age) * .02) * .35 * dpr, ny = q.y + dy + Math.cos((q.x + q.age) * .02) * .35 * dpr;
       ctx.moveTo(q.x, q.y); ctx.lineTo(nx, ny); q.x = nx; q.y = ny; q.age++;
-      if (q.age > 140 || q.x < 0 || q.y < 0 || q.x > cv.width || q.y > cv.height) { q.x = Math.random() * cv.width; q.y = Math.random() * cv.height; q.age = 0; }
+      if (q.age > 150 || q.x < 0 || q.y < 0 || q.x > cv.width || q.y > cv.height) { q.x = Math.random() * cv.width; q.y = Math.random() * cv.height; q.age = 0; }
     }
     ctx.stroke(); raf = requestAnimationFrame(loop);
   }
   return { init, set(d, s) { dir = d ?? 270; mph = s ?? 5; }, toggle(v) { on = v; loop(); } };
 })();
 function drawYou() {
-  if (youMk) youMk.remove();
-  youMk = L.marker([S.loc.lat, S.loc.lon], { icon: L.divIcon({ className: '', html: '<div class="you"></div>', iconSize: [16, 16] }), interactive: false, zIndexOffset: 1000 }).addTo(map);
+  if (!map) return;
+  if (!youMk) { const el = document.createElement('div'); el.className = 'you'; el.title = 'Your selected location'; youMk = new maplibregl.Marker({ element: el }).setLngLat([S.loc.lon, S.loc.lat]).addTo(map); }
+  else youMk.setLngLat([S.loc.lon, S.loc.lat]);
 }
 function renderMap() {
-  if (!map) return;
   $('#legend').innerHTML = CATS.map(c => `<i style="background:${S.hc ? c.hc : c.c}"></i>`).join('');
-  mkLayer.clearLayers();
-  if (surf) { surf.remove(); surf = null; }
   if (!S.mon) { $('#timeLab').textContent = '—'; return; }
-  const i = S.tIdx, pts = [];
+  const i = S.tIdx;
   $('#timeLab').textContent = fmtFull.format(S.mon.t[i]);
-  for (const st of S.mon.stations) {
-    const a = stnAQI(st, i, S.metric), has = S.metric === 'aqi' || st.series[S.metric] || st.series[S.metric + '_aqi'];
-    if (!has) continue;
-    if (a != null) pts.push([st.lat, st.lon, a]);
-    const c = col(a), sz = S.labels ? 30 : 18;
-    const pulse = a != null && !S.playing && i === S.latestIdx && a > 0 ? ' pulse' : '';
-    const html = `<div class="stn-marker ${a == null ? 'none' : ''}${pulse}" style="width:${sz}px;height:${sz}px;background:${c};color:${ink(c)};--mk-glow:${alpha(c, .7)}">${S.labels && a != null ? a : ''}</div>`;
-    const m = L.marker([st.lat, st.lon], { icon: L.divIcon({ className: '', html, iconSize: [sz, sz] }), title: st.name, riseOnHover: true });
-    m.on('click', () => selectStation(st));
-    m.addTo(mkLayer);
-  }
-  if (S.surface && pts.length >= 2) surf = L.imageOverlay(idw(pts), MB, { opacity: .45, interactive: false, className: 'idw' }).addTo(map);
+  if (!mapReady) return;
+  const gj = stationsGeoJSON(i, S.metric);
+  map.getSource('stations').setData(gj);
+  map.setLayoutProperty('stn-label', 'visibility', S.labels ? 'visible' : 'none');
+  map.setLayoutProperty('stn-halo', 'visibility', S.playing ? 'none' : 'visible');
+  const pts = gj.features.filter(f => f.properties.aqi >= 0).map(f => [f.geometry.coordinates[1], f.geometry.coordinates[0], f.properties.aqi]);
+  if (S.surface && pts.length >= 2) { map.getSource('idw').updateImage({ url: idw(pts), coordinates: IDW_COORDS }); map.setLayoutProperty('idw', 'visibility', 'visible'); }
+  else map.setLayoutProperty('idw', 'visibility', 'none');
 }
 function idw(pts) {
-  const W = 220, H = 200, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const W = 260, H = 240, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
   const ctx = cv.getContext('2d'), img = ctx.createImageData(W, H);
   const [[la0, lo0], [la1, lo1]] = MB;
   for (let y = 0; y < H; y++) {
@@ -461,13 +507,9 @@ function idw(pts) {
     for (let x = 0; x < W; x++) {
       const lon = lo0 + (lo1 - lo0) * (x + .5) / W;
       let sw = 0, sv2 = 0, dmin = 1e9;
-      for (const [pa, po, v] of pts) {
-        const dx = (po - lon) * 86, dy = (pa - lat) * 111, d2 = dx * dx + dy * dy + 1;
-        const w = 1 / d2; sw += w; sv2 += w * v; dmin = Math.min(dmin, Math.sqrt(d2));
-      }
-      const v = sv2 / sw, c = col(v), n = parseInt(c.slice(1), 16);
-      const a = Math.max(0, Math.min(1, 1 - (dmin - 20) / 45));
-      const o = (y * W + x) * 4; img.data[o] = n >> 16; img.data[o + 1] = (n >> 8) & 255; img.data[o + 2] = n & 255; img.data[o + 3] = Math.round(a * 200);
+      for (const [pa, po, v] of pts) { const dx = (po - lon) * 86, dy = (pa - lat) * 111, d2 = dx * dx + dy * dy + 1; const w = 1 / d2; sw += w; sv2 += w * v; dmin = Math.min(dmin, Math.sqrt(d2)); }
+      const v = sv2 / sw, c = col(v), n = parseInt(c.slice(1), 16), a = Math.max(0, Math.min(1, 1 - (dmin - 20) / 45));
+      const o = (y * W + x) * 4; img.data[o] = n >> 16; img.data[o + 1] = (n >> 8) & 255; img.data[o + 2] = n & 255; img.data[o + 3] = Math.round(a * 210);
     }
   }
   ctx.putImageData(img, 0, 0);
@@ -478,18 +520,18 @@ function selectStation(st) {
   const i = S.tIdx;
   const rows = [['pm25', 'PM2.5', 'µg/m³'], ['o3', 'O₃', 'ppb'], ['no2', 'NO₂', 'ppb'], ['pm10', 'PM10', 'µg/m³'], ['co', 'CO', 'ppm'], ['so2', 'SO₂', 'ppb']]
     .filter(([k]) => st.series[k]).map(([k, l, u]) => { const v = sv(st, k, i), a = subAQI(st, k, i); return `<tr><td>${l}</td><td class="mono">${v ?? '–'} <span class="muted">${u}</span></td><td><span class="chip" style="background:${col(a)};color:${ink(col(a))}">${a ?? '–'}</span></td></tr>`; }).join('');
-  L.popup({ maxWidth: 280 }).setLatLng([st.lat, st.lon]).setContent(`<b>${esc(st.name)}</b><div class="muted" style="font-size:11.5px">${esc(st.agency)} · AQS ${esc(st.id)}</div><div class="muted" style="font-size:11.5px;margin-bottom:6px">${fmtFull.format(S.mon.t[i])}</div><table style="width:100%;font-size:12.5px">${rows}</table>`).openOn(map);
+  if (map) { new maplibregl.Popup({ maxWidth: '290px', offset: 14 }).setLngLat([st.lon, st.lat]).setHTML(`<b>${esc(st.name)}</b><div class="muted" style="font-size:11.5px">${esc(st.agency)} · AQS ${esc(st.id)}</div><div class="muted" style="font-size:11.5px;margin-bottom:6px">${fmtFull.format(S.mon.t[i])}</div><table style="width:100%;font-size:12.5px">${rows}</table>`).addTo(map); }
   $('#stnPanel').innerHTML = `<label class="t">${esc(st.name)} · 7 days</label><div class="chart-box short" style="height:220px"><canvas id="stnChart"></canvas></div>`;
   const T = theme(), t = S.mon.t;
-  const ds = [['pm25', 'PM2.5 µg/m³', T.acc], ['o3', 'O₃ ppb', T.acc2], ['no2', 'NO₂ ppb', '#f59e0b'], ['pm10', 'PM10 µg/m³', '#34d399']]
-    .filter(([k]) => st.series[k]).map(([k, l, c]) => ({ label: l, data: st.series[k].map((v, j) => ({ x: t[j], y: v })), borderColor: c, backgroundColor: c, borderWidth: 1.6, pointRadius: 0, spanGaps: false, tension: .25 }));
+  const ds = [['pm25', 'PM2.5 µg/m³', T.acc], ['o3', 'O₃ ppb', '#d4a72c'], ['no2', 'NO₂ ppb', '#e5883c'], ['pm10', 'PM10 µg/m³', '#4fae6b']]
+    .filter(([k]) => st.series[k]).map(([k, l, c]) => ({ label: l, data: st.series[k].map((v, j) => ({ x: t[j], y: v })), borderColor: c, backgroundColor: c, borderWidth: 1.5, pointRadius: 0, spanGaps: false, tension: .25 }));
   mkChart('stnChart', { type: 'line', data: { datasets: ds }, plugins: [cursorPlugin], options: baseOpts({ scales: { x: axis({ type: 'linear', min: t[0], max: t[t.length - 1], ticks: { color: T.text, maxTicksLimit: 4, callback: v => fmtTick.format(v) } }), y: axis({ beginAtZero: true }) }, plugins: { ...baseOpts().plugins, tooltip: { ...baseOpts().plugins.tooltip, callbacks: { title: it => fmtFull.format(it[0].parsed.x) } } } }) });
 }
 const cursorPlugin = { id: 'cursor', afterDatasetsDraw(c) { if (!S.mon) return; const x = c.scales.x.getPixelForValue(S.mon.t[S.tIdx]); const { top, bottom } = c.chartArea; const g = c.ctx; g.save(); g.strokeStyle = theme().fg; g.globalAlpha = .5; g.setLineDash([4, 4]); g.beginPath(); g.moveTo(x, top); g.lineTo(x, bottom); g.stroke(); g.restore(); } };
 
 function setTime(i) {
   S.tIdx = i; $('#timeSlider').value = i; renderMap();
-  if (S.selStn && map.hasLayer && S.charts.stnChart) { S.charts.stnChart.update('none'); }
+  if (S.selStn && S.charts.stnChart) S.charts.stnChart.update('none');
 }
 function bindMap() {
   seg($('#metricSeg'), v => { S.metric = v; renderMap(); });
@@ -663,6 +705,7 @@ function renderValidation() {
   let sxy = 0, sxx = 0, syy = 0, se = 0, sa = 0;
   for (const p of pairs) { const a = p.o - mo, b = p.m - mm; sxy += a * b; sxx += a * a; syy += b * b; se += (p.m - p.o) ** 2; sa += Math.abs(p.m - p.o); }
   const r = sxx > 0 && syy > 0 ? sxy / Math.sqrt(sxx * syy) : NaN, rmse = Math.sqrt(se / n), bias = mm - mo;
+  S.val = { r, rmse, bias, n, st: st.name };
   box.innerHTML = [['Correlation r', isNaN(r) ? '–' : r.toFixed(2)], ['Bias (model − obs)', (bias >= 0 ? '+' : '') + bias.toFixed(1)], ['RMSE', rmse.toFixed(1)], ['Hours compared', n]].map(([k, v]) => `<div class="stat"><div class="k">${k}</div><div class="v">${v}</div></div>`).join('');
   $('#valSub').innerHTML = `PM2.5 (µg/m³) at <b style="color:var(--text)">${esc(st.name)}</b> (${near.d.toFixed(0)} km from your location) vs. the CAMS model. Bias and RMSE are in µg/m³.`;
   const T = theme(), mx = Math.max(...pairs.map(p => Math.max(p.o, p.m))) * 1.05;
@@ -675,6 +718,72 @@ function renderValidation() {
     { label: 'Model', data: pairs.map(p => ({ x: p.t, y: p.m })), borderColor: T.acc, pointRadius: 0, borderWidth: 1.8, tension: .25 }] },
     options: baseOpts({ scales: { x: axis({ type: 'linear', min: pairs[0].t, max: pairs.at(-1).t, ticks: { color: T.text, maxTicksLimit: 7, callback: v => fmtTick.format(v) } }), y: axis({ beginAtZero: true }) },
       plugins: { ...baseOpts().plugins, tooltip: { ...baseOpts().plugins.tooltip, callbacks: { title: it => fmtFull.format(it[0].parsed.x) } } } }) });
+}
+
+/* ---------------- LIVE INTERPRETATION (rule-based briefing, rewritten on every data refresh) ---------------- */
+function renderBrief() {
+  const lead = $('#briefLead'); if (!lead) return;
+  const a = heroState.a, dom = heroState.dom, c = a == null ? null : cat(a);
+  if (a == null) { lead.textContent = 'Waiting for the latest readings…'; return; }
+  const month = +new Intl.DateTimeFormat('en-US', { timeZone: TZ, month: 'numeric' }).format(Date.now());
+  const warm = month >= 5 && month <= 9;
+  const sig = [];
+  const chip = (t, a2) => `<span class="sig-chip" style="--sc:${a2 == null ? 'var(--muted)' : col(a2)}">${t}</span>`;
+  const domName = dom ? dom.lab : 'PM2.5';
+
+  // 1. where: spatial spread across nearby monitors
+  let near = [];
+  if (S.mon) {
+    const li = S.mon.latestIdx;
+    near = byDistance().filter(o => o.d <= 40).map(o => ({ ...o, r: latestOf(o.s, 'aqi', li) })).filter(o => o.r);
+    if (near.length >= 2) {
+      const so = [...near].sort((x, y) => y.r.v - x.r.v), hi = so[0], lo = so.at(-1), spread = hi.r.v - lo.r.v;
+      const kind = spread < 15 ? ['Uniform', 'Conditions are similar everywhere, which is typical of a regional air mass rather than a local source.'] : spread < 40 ? ['Local differences', 'Moderate site-to-site differences, usually from traffic corridors and other local sources.'] : ['Hot spot', 'Large differences between sites; a nearby source or smoke plume is probably affecting some monitors.'];
+      sig.push({ k: 'Across the area', s: chip(kind[0], hi.r.v), t: `${near.length} monitors within 40 km are reporting. AQI ranges from <b>${lo.r.v}</b> at ${esc(lo.s.name)} to <b>${hi.r.v}</b> at ${esc(hi.s.name)}. ${kind[1]}${/near road/i.test(hi.s.name) ? ' The highest reading is at a near-road monitor, which points to vehicle exhaust.' : ''}` });
+      // 2. trend over 6 h
+      const avg = i => mean(near.map(o => stnAQI(o.s, i)));
+      const nowA = avg(li), prevA = avg(li - 6);
+      if (nowA != null && prevA != null) {
+        const d = nowA - prevA, tr = Math.abs(d) < 4 ? ['→ Steady', 'about the same as'] : d > 0 ? ['↑ Rising', 'higher than'] : ['↓ Falling', 'lower than'];
+        sig.push({ k: 'Last 6 hours', s: chip(tr[0], nowA), t: `The average across nearby monitors is AQI <b>${Math.round(nowA)}</b>, ${tr[1]} six hours ago (${Math.round(prevA)}).${d > 8 ? ' Pollution is building; watch the next few hours.' : d < -8 ? ' Air is clearing.' : ''}` });
+      }
+    }
+  }
+  // 3. weather & dispersion
+  if (S.wx && S.air) {
+    const W = S.wx, w = W.current, t0 = S.air.t[S.air.nowI], i0 = W.idx.get(t0) ?? 0;
+    const nxt = (k, n) => W.hourly[k].slice(i0, i0 + n).filter(v => v != null);
+    const blh = W.hourly.boundary_layer_height[i0], blhMin = Math.min(...nxt('boundary_layer_height', 12)), rain = Math.max(0, ...nxt('precipitation_probability', 12));
+    const ws = w.wind_speed_10m, sec = SECT[sector(w.wind_direction_10m)];
+    const disp = (ws < 4 && blh < 400) ? ['Stagnant', 'Light winds under a shallow mixing layer: pollution emitted near the ground stays near the ground and can accumulate.'] : (ws >= 10 || blh > 1200) ? ['Well ventilated', 'Wind and a deep mixing layer are spreading pollution out, which keeps concentrations down.'] : ['Moderate mixing', 'Moderate wind and mixing; local emissions disperse slowly.'];
+    const from = /^(S|SSW|SW|WSW)$/.test(sec) ? ' from the southwest, along the Washington–Baltimore I-95 corridor, which often carries urban and regional pollution' : /^(W|WNW|NW|NNW|N)$/.test(sec) ? ' from the west and northwest, usually cleaner air from rural Maryland and Pennsylvania' : /^(E|ESE|SE|SSE)$/.test(sec) ? ' off the Chesapeake Bay' : ' from the northeast';
+    sig.push({ k: 'Weather', s: chip(disp[0], disp[0] === 'Stagnant' ? 101 : disp[0] === 'Moderate mixing' ? 60 : 20), t: `Wind ${Math.round(ws)} mph${from}. Mixing height ${Math.round(blh)} m now${blhMin < 300 && blh >= 300 ? `, dropping to about ${Math.round(blhMin)} m in the next 12 h (an overnight inversion)` : ''}. ${disp[1]}${rain >= 50 ? ` Rain is likely (up to ${rain}%), which will help wash particles out.` : ''}` });
+  }
+  // 4. pollutant context
+  const ctx = /O₃/.test(domName) ? (warm ? 'Ozone forms in sunlight from traffic and industrial emissions; it usually peaks mid-afternoon and falls after sunset.' : 'Ozone leads, but in the cool season it stays well below levels of concern; most of what is measured is regional background.')
+    : /NO₂/.test(domName) ? 'Nitrogen dioxide comes mainly from vehicles and is highest near highways during rush hours.'
+    : (warm ? 'Fine particles lead. In summer these often come from regional haze or wildfire smoke carried long distances.' : 'Fine particles lead. In the cold season they build up overnight under inversions, from traffic, heating and wood burning.');
+  sig.push({ k: 'Main pollutant', s: chip(domName, a), t: ctx });
+  // 5. outlook (model), adjusted for known model bias
+  if (S.air) {
+    const A = S.air, i0 = A.nowI, seg = A.hourly.us_aqi.slice(i0, i0 + 24), pk = Math.max(...seg.filter(v => v != null)), pi = seg.indexOf(pk);
+    const days = new Map(); A.t.forEach((t, i) => { if (t < Date.now()) return; const d = lp(t).day, v = A.hourly.us_aqi[i]; if (v == null) return; const o = days.get(d) || { v: -1, t }; if (v > o.v) { o.v = v; o.t = t; } days.set(d, o); });
+    const worst = [...days.values()].slice(0, 5).sort((x, y) => y.v - x.v)[0];
+    let adj = '';
+    if (S.val && S.val.n > 24 && Math.abs(S.val.bias) >= 1.5) adj = ` Over the past week the forecast model has run <b>${S.val.bias > 0 ? '+' : ''}${S.val.bias.toFixed(1)} µg/m³</b> ${S.val.bias > 0 ? 'above' : 'below'} the monitors for PM2.5, so real values are likely ${S.val.bias > 0 ? 'lower' : 'higher'} than forecast.`;
+    sig.push({ k: 'Next 24 hours', s: chip(cat(pk).name.replace('Unhealthy for Sensitive Groups', 'USG'), pk), t: `The forecast peaks at AQI <b>${pk}</b> (${cat(pk).name.toLowerCase()}) around ${fmtHM.format(A.t[i0 + pi])}.${worst ? ` The worst day of the next five looks like <b>${fmtDay.format(worst.t).split(',')[0]}</b>, peaking near AQI ${worst.v}.` : ''}${adj}` });
+  }
+  // 6. confidence
+  if (S.mon) {
+    const age = (Date.now() - (S.mon.t[S.mon.latestIdx] + 3600e3)) / 3.6e6, n = near.length;
+    const conf = age < 2.5 && n >= 4 ? ['High', 20] : age < 6 && n >= 2 ? ['Medium', 60] : ['Low', 120];
+    sig.push({ k: 'Data confidence', s: chip(conf[0], conf[1]), t: `Latest monitor hour is ${age < 1.5 ? 'current' : Math.round(age) + ' h old'} from ${n} nearby sites${S.val && S.val.n > 24 ? `; the forecast model has tracked them with r = ${S.val.r.toFixed(2)} this week` : ''}. AirNow data are preliminary.` });
+  }
+  const where = S.loc.name === HOME.name ? 'Baltimore' : esc(S.loc.name);
+  lead.innerHTML = `Air quality in ${where} is <b style="color:${col(a)}">${c.name.toLowerCase()}</b> (AQI ${a}), driven by ${domName}. ${c.g}${a > 50 ? ` <b>Sensitive groups:</b> ${c.s}` : ''}`;
+  $('#briefSig').innerHTML = sig.map(x => `<div class="sig"><div class="sig-k">${x.k}${x.s}</div><p>${x.t}</p></div>`).join('');
+  $('#briefTime').innerHTML = `<span class="dot live"></span>Written ${fmtFull.format(Date.now())}`;
+  $('#briefFoot').textContent = 'Generated automatically from live EPA monitor readings, weather and the CAMS forecast, using fixed rules described in Methods (C9). It rewrites itself every time new data arrive (every 15 minutes).';
 }
 
 /* ---------------- REGION ---------------- */
@@ -729,7 +838,7 @@ async function setLocation(lat, lon, name) {
   if (map) drawYou();
   toast('Loading data for ' + name + '…', 1500);
   try { await loadModel(); } catch (e) { toast('Model data failed to load — try again'); return; }
-  renderNow(); renderTimeline(); renderPlan(); renderPatterns(); renderValidation();
+  renderNow(); renderTimeline(); renderPlan(); renderPatterns(); renderValidation(); renderBrief();
 }
 $('#geoBtn').onclick = () => {
   if (!navigator.geolocation) return toast('Geolocation not available');
@@ -743,7 +852,7 @@ $('#themeBtn').onclick = () => {
   rerenderAll();
 };
 function rerenderAll() {
-  if (S.air) { renderNow(); renderTimeline(); renderPlan(); renderPatterns(); renderValidation(); }
+  if (S.air) { renderNow(); renderTimeline(); renderPlan(); renderPatterns(); renderValidation(); renderBrief(); }
   renderMap(); renderAqiTable(); renderRegion();
   if (S.selStn) selectStation(S.selStn);
 }
@@ -763,22 +872,30 @@ function motion() {
   const nio = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) links.forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + e.target.id)); }), { rootMargin: '-45% 0px -50% 0px' });
   secs.forEach(s => nio.observe(s));
 }
+function anchors() {
+  document.addEventListener('click', e => {
+    const a = e.target.closest('a[href^="#"]'); if (!a) return;
+    const id = a.getAttribute('href').slice(1), el = id ? document.getElementById(id) : null; if (!el) return;
+    e.preventDefault(); el.scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'start' });
+  });
+}
 async function boot() {
+  anchors(); if (location.hash) history.replaceState(null, '', location.pathname + location.search); window.scrollTo(0, 0);
   Chart.defaults.font.family = "'IBM Plex Mono', ui-monospace, monospace"; Chart.defaults.font.size = 11;
   skeleton(); motion(); clock(); Sat.init();
   $('#locPill').textContent = S.loc.name;
   renderAqiTable(); bindMap(); bindTimeline(); initMap();
   await loadMon();
   if (S.mon) { $('#timeSlider').max = S.mon.t.length - 1; $('#timeSlider').value = S.tIdx; }
-  renderMap(); renderMonList(); renderTicker(); if (S.mon) Sat.mark(S.mon.stations);
+  renderMap(); renderMonList(); renderTicker(); Sat.mark();
   try { await loadModel(); } catch (e) { toast('Could not reach the forecast model. Retrying in 30 s.'); setTimeout(boot, 30000); return; }
-  renderNow(); renderTimeline(); renderPlan(); renderPatterns(); renderValidation(); renderRegion();
+  renderNow(); renderTimeline(); renderPlan(); renderPatterns(); renderValidation(); renderRegion(); renderBrief();
   setInterval(async () => {
     if (document.hidden) return;
     await loadMon(); if (S.mon) $('#timeSlider').max = S.mon.t.length - 1;
     try { await loadModel(); } catch (e) {}
-    renderNow(); renderMap(); renderTimeline(); renderPlan(); renderValidation(); renderTicker();
-  }, 20 * 60 * 1000);
+    renderNow(); renderMap(); renderTimeline(); renderPlan(); renderValidation(); renderTicker(); Sat.mark(); renderBrief();
+  }, 15 * 60 * 1000);
 }
 boot();
 })();

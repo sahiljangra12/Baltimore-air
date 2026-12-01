@@ -10,10 +10,10 @@
 <link rel="icon" type="image/svg+xml" href="assets/logo.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" crossorigin="">
-<link rel="stylesheet" href="assets/style.css?v=16">
-<script>try{const t=localStorage.getItem('ba-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="assets/style.css?v=17">
+<script>try{const t=localStorage.getItem('ba-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}
+try{if('scrollRestoration' in history)history.scrollRestoration='manual';if(location.hash)history.replaceState(null,'',location.pathname+location.search)}catch(e){}</script>
 </head>
 <body>
 <header class="top">
@@ -24,7 +24,7 @@
       <img class="flag" src="assets/baltimore-flag.svg" alt="Flag of Baltimore City" title="Flag of Baltimore City" width="39" height="26">
     </a>
     <nav class="links">
-      <a href="#now">Now</a><a href="#map-sec">Map</a><a href="#timeline">Forecast</a><a href="#plan">Plan</a>
+      <a href="#brief">Briefing</a><a href="#now">Now</a><a href="#map-sec">Map</a><a href="#timeline">Forecast</a><a href="#plan">Plan</a>
       <a href="#patterns">Patterns</a><a href="#validate">Model check</a><a href="#region">Region</a><a href="#about">Methods</a>
     </nav>
     <div class="clock" id="clock"></div>
@@ -72,6 +72,16 @@
 
 <main class="wrap">
   <!-- NOW -->
+  <section id="brief">
+    <div class="sec-head"><div><div class="kicker"><span class="n">00</span>Live interpretation</div><h2>What the data says right now</h2>
+      <p>An automatic briefing written from the latest monitor readings, weather and forecast. It rewrites itself whenever new data arrive.</p></div><span class="pill" id="briefTime">—</span></div>
+    <div class="card brief">
+      <p class="brief-lead" id="briefLead">Reading the latest data…</p>
+      <div class="sig-grid" id="briefSig"></div>
+      <p class="m brief-foot" id="briefFoot"></p>
+    </div>
+  </section>
+
   <section id="now">
     <div class="sec-head"><div><div class="kicker"><span class="n">01</span>Right now</div><h2>Conditions at your location</h2>
       <p>The overall index, every pollutant's sub-index, the weather that moves pollution around, and the closest monitors.</p></div></div>
@@ -99,7 +109,7 @@
   <!-- MAP -->
   <section id="map-sec">
     <div class="sec-head"><div><div class="kicker"><span class="n">02</span>Spatial</div><h2>Monitor map with interpolated surface</h2>
-      <p>Each dot is a regulatory monitor coloured by its AQI. The shaded surface is an inverse-distance interpolation between monitors, so read it as indicative only. Turn on "Surface" to show the interpolated layer, use the slider to replay the last 7 days, or click anywhere to move your location.</p></div></div>
+      <p>Each dot is a regulatory monitor coloured by its AQI. The shaded surface is an inverse-distance interpolation between monitors, so read it as indicative only. Scroll with Ctrl/⌘ (or two fingers) to zoom, right-drag to tilt, and use the corner button for full screen. Hover a monitor for its reading and click it for the 7-day record. Click anywhere else to move your location. "Surface" adds the interpolated layer, and the slider replays the last 7 days.</p></div></div>
     <div class="map-layout">
       <div id="map"></div>
       <div class="card ctrl">
@@ -268,6 +278,9 @@
         <p class="m"><b>Calendar:</b> the daily mean US AQI for each local day. <b>Hour × weekday fingerprint:</b> mean PM2.5 for each (weekday, local hour) cell, which shows commuting peaks and night-time inversions. <b>Pollution rose:</b> 10 m wind direction (the direction it blows from) grouped into 16 sectors of 22.5°, excluding calms under 1 mph, with mean PM2.5 per sector, which points toward upwind source regions. <b>Ventilation:</b> mean PM2.5 in boundary-layer-height bins (0–200, 200–400 … 2000+ m), which shows how shallow mixing layers trap emissions. All are associations, not causal estimates.</p></div>
       <div class="card"><h3>C8 · Monitor data pipeline</h3><p class="sub">A standard-library Python job (<span class="mono">scripts/fetch_airnow.py</span>) run by GitHub Actions every hour.</p>
         <p class="m">The job:</p><ul class="m"><li>Lists the hours in the last 168 h that have not yet been stored.</li><li>Downloads each AirNow <span class="mono">HourlyAQObs_YYYYMMDDHH.dat</span> file (UTC).</li><li>Keeps stations within 90 km of City Hall (39.2904° N, 76.6122° W), using haversine distance.</li><li>Writes a rolling 7-day JSON file for the page.</li><li>Appends new rows to monthly CSV files, de-duplicated on (hour, AQS site ID).</li></ul><p class="m">Files that have not been published yet are retried for up to 12 h. AirNow missing-value sentinels (≤ −900) are dropped. Over time the archive becomes an independent, versioned record of Baltimore air quality.</p></div>
+      <div class="card" style="grid-column:1/-1"><h3>C9 · Live interpretation (automatic briefing)</h3><p class="sub">Section 00 is written by deterministic rules, not by a language model, so every sentence can be traced to a number on the page.</p>
+        <div class="eq" style="white-space:normal">spread = max(AQI) − min(AQI) over monitors ≤ 40 km: &lt;15 uniform · 15–40 local differences · ≥40 hot spot<br>trend = mean AQI(now) − mean AQI(now − 6 h): |Δ| &lt; 4 steady<br>dispersion: wind &lt; 4 mph and mixing height &lt; 400 m → stagnant; wind ≥ 10 mph or mixing height &gt; 1200 m → well ventilated</div>
+        <p class="m">Wind sectors are translated to likely source regions: southwest is the Washington–Baltimore I-95 corridor, west and northwest is rural Maryland and Pennsylvania, and east and southeast is the Chesapeake Bay. The pollutant explanation depends on the season (May–September or the cool season). The 24-hour and 5-day outlook comes from the CAMS forecast. When the week's validation shows a PM2.5 bias of at least 1.5 µg/m³ (over more than 24 paired hours), the briefing says which way real values are likely to differ. Confidence is High when the latest monitor hour is under 2.5 h old and at least 4 nearby sites report; Medium when under 6 h old with at least 2 sites; Low otherwise.</p></div>
     </div>
 
     <!-- D. limitations + E. reproducibility -->
@@ -282,7 +295,7 @@
           <li>This is not an official alerting service. For health decisions, follow <a href="https://mde.maryland.gov/programs/air/Pages/index.aspx" target="_blank" rel="noopener">MDE</a> and <a href="https://www.airnow.gov/?city=Baltimore&amp;state=MD" target="_blank" rel="noopener">AirNow</a> alerts.</li>
         </ul></div>
       <div class="card"><h3>E · Reproducibility and downloads</h3>
-        <p class="m">All code and the monitor archive are public. The page is a static site (HTML, CSS and JavaScript, with Leaflet and Chart.js) hosted on GitHub Pages, with no server and no API keys.</p>
+        <p class="m">All code and the monitor archive are public. The page is a static site (HTML, CSS and JavaScript, with MapLibre GL and Chart.js) hosted on GitHub Pages, with no server and no API keys.</p>
         <div class="seg" style="margin:10px 0 14px">
           <button class="btn" id="dlModel">Model hourly (CSV)</button>
           <button class="btn" id="dlMon">Monitors 7 days (CSV)</button>
@@ -316,10 +329,8 @@
   <div><a href="https://github.com/sahiljangra12/Baltimore-air" target="_blank" rel="noopener">GitHub</a> · <a href="https://sahiljangra12.github.io" target="_blank" rel="noopener">sahiljangra12.github.io</a></div></div></footer>
 <div class="toast" id="toast"></div>
 
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" crossorigin=""></script>
-<script src="https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.0.22/leaflet-maplibre-gl.js" crossorigin=""></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-<script src="assets/app.js?v=16"></script>
+<script src="assets/app.js?v=17"></script>
 </body>
 </html>
