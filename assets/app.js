@@ -249,7 +249,7 @@ const Sat = (() => {
   let m, base, over, labels, vec, cur = 'map';
   function init() {
     if (!window.L || !$('#satMap')) return;
-    m = L.map('satMap', { zoomControl: true, attributionControl: true, scrollWheelZoom: false, minZoom: 5, maxZoom: 11 }).setView([39.29, -76.62], 8);
+    m = L.map('satMap', { zoomControl: true, attributionControl: true, scrollWheelZoom: false, minZoom: 5, maxZoom: 11 }).setView([39.3, -76.62], 9);
     m.attributionControl.setPrefix('');
     base = L.tileLayer(url(LY.true), { maxNativeZoom: 9, maxZoom: 11, attribution: 'Imagery: NASA EOSDIS GIBS / Worldview' }).addTo(m);
     m.createPane('satLabels'); m.getPane('satLabels').style.zIndex = 380; m.getPane('satLabels').style.pointerEvents = 'none';
