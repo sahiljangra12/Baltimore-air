@@ -260,3 +260,10 @@ ol.refs li{margin-bottom:7px}
 #map .leaflet-image-layer.idw{mix-blend-mode:multiply}
 :root:not([data-theme="light"]) #map .leaflet-image-layer.idw{mix-blend-mode:screen}
 #map .leaflet-control-attribution{font:10px var(--sans)!important}
+
+/* boundaries + bright maps */
+.bnd-label{font:700 10px var(--mono);letter-spacing:.16em;color:#0b5cd5;text-align:center;white-space:nowrap;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 6px #fff;pointer-events:none}
+.bnd-label.img{color:#ffd166;text-shadow:0 0 3px #000,0 0 6px #000}
+.sat.bright #satMap{background:#f3f1ec}
+.sat.bright .sat-coord{background:rgba(255,255,255,.85);color:#1f2933}
+#map{background:#f3f1ec}

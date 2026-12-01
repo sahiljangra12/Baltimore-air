@@ -239,31 +239,36 @@ const Sat = (() => {
   const ymd = d => new Intl.DateTimeFormat('en-CA', { timeZone: 'UTC' }).format(d);
   const yesterday = ymd(new Date(Date.now() - 864e5));
   const LY = {
+    map: { src: 'OpenFreeMap street map · U.S. Census TIGER boundaries' },
     true: { id: 'VIIRS_NOAA20_CorrectedReflectance_TrueColor', lvl: 9, ext: 'jpg', date: yesterday, src: `VIIRS NOAA-20 corrected reflectance (true color) · ${yesterday}` },
     aod: { id: 'MODIS_Combined_Value_Added_AOD', lvl: 6, ext: 'png', date: yesterday, src: `MODIS Terra+Aqua aerosol optical depth · ${yesterday}`, over: true, legendImg: 'https://gibs.earthdata.nasa.gov/legends/MODIS_Combined_Value_Added_AOD_H.svg' },
     no2: { id: 'TROPOMI_L2_Nitrogen_Dioxide_Tropospheric_Column', lvl: 6, ext: 'png', date: yesterday, src: `Sentinel-5P TROPOMI tropospheric NO₂ · ${yesterday}`, over: true, legend: ['lower', 'linear-gradient(90deg,#fff6c2,#f7cf6a,#e88a2e,#a8461a,#5a2108)', 'higher NO₂ column'] },
     night: { id: 'VIIRS_Black_Marble', lvl: 8, ext: 'png', date: '2016-01-01', src: 'VIIRS Black Marble night lights (NASA, 2016 composite)' },
   };
   const url = l => `${B}${l.id}/default/${l.date}/GoogleMapsCompatible_Level${l.lvl}/{z}/{y}/{x}.${l.ext}`;
-  let m, base, over, labels, cur = 'true';
+  let m, base, over, labels, vec, cur = 'map';
   function init() {
     if (!window.L || !$('#satMap')) return;
     m = L.map('satMap', { zoomControl: true, attributionControl: true, scrollWheelZoom: false, minZoom: 5, maxZoom: 11 }).setView([39.29, -76.62], 8);
     m.attributionControl.setPrefix('');
     base = L.tileLayer(url(LY.true), { maxNativeZoom: 9, maxZoom: 11, attribution: 'Imagery: NASA EOSDIS GIBS / Worldview' }).addTo(m);
     m.createPane('satLabels'); m.getPane('satLabels').style.zIndex = 380; m.getPane('satLabels').style.pointerEvents = 'none';
-    labels = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', { maxZoom: 11, opacity: .85, pane: 'satLabels', attribution: 'Labels &copy; Esri' }).addTo(m);
-    L.circle([39.2904, -76.6122], { radius: 12000, color: '#ffffff', weight: 1, dashArray: '4 4', fill: false, interactive: false }).addTo(m);
+    labels = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', { maxZoom: 11, opacity: .85, pane: 'satLabels', attribution: 'Labels &copy; Esri' });
+    vec = brightLayer();
     m.on('mousemove', e => { $('#satCoord').textContent = `${e.latlng.lat.toFixed(3)}°N ${Math.abs(e.latlng.lng).toFixed(3)}°W`; });
     m.on('focus', () => m.scrollWheelZoom.enable()); m.on('blur', () => m.scrollWheelZoom.disable());
-    seg($('#satSeg'), set); set('true');
+    seg($('#satSeg'), set); set('map');
   }
   function set(k) {
     cur = k;
     if (over) { over.remove(); over = null; }
-    if (k === 'night') base.setUrl(url(LY.night)); else base.setUrl(url(LY.true));
+    const isMap = k === 'map';
+    if (isMap) { if (m.hasLayer(base)) base.remove(); if (m.hasLayer(labels)) labels.remove(); if (!m.hasLayer(vec)) vec.addTo(m); }
+    else { if (m.hasLayer(vec)) vec.remove(); if (!m.hasLayer(base)) base.addTo(m); if (!m.hasLayer(labels)) labels.addTo(m); base.setUrl(url(k === 'night' ? LY.night : LY.true)); }
+    drawBoundaries(m, !isMap);
+    $('.sat').classList.toggle('bright', isMap);
     base.options.maxNativeZoom = k === 'night' ? 8 : 9;
-    if (LY[k].over) over = L.tileLayer(url(LY[k]), { maxNativeZoom: LY[k].lvl, maxZoom: 11, opacity: .75 }).addTo(m);
+    if (!isMap && LY[k].over) over = L.tileLayer(url(LY[k]), { maxNativeZoom: LY[k].lvl, maxZoom: 11, opacity: .75 }).addTo(m);
     $('#satSrc').textContent = LY[k].src;
     $('#satLegend').innerHTML = LY[k].legendImg ? `<img src="${LY[k].legendImg}" alt="AOD colour scale" style="height:26px;max-width:260px;background:#fff;border-radius:2px">` : LY[k].legend ? `<span>${LY[k].legend[0]}</span><span class="g" style="background:${LY[k].legend[1]}"></span><span>${LY[k].legend[2]}</span>` : '';
   }
@@ -364,14 +369,33 @@ $('#monList').addEventListener('click', e => {
 let map, tiles, mkLayer, surf, youMk;
 const MB = [[38.30, -77.90], [40.25, -75.30]];
 // Crisp vector basemap (OpenFreeMap / OpenMapTiles, rendered with MapLibre GL); raster fallback if WebGL is unavailable
-const styleUrl = () => `https://tiles.openfreemap.org/styles/${document.documentElement.dataset.theme === 'light' ? 'liberty' : 'dark'}`;
+const styleUrl = () => 'https://tiles.openfreemap.org/styles/liberty';   // always the bright map
+const hasGL = (() => { try { const c = document.createElement('canvas'); return !!(window.maplibregl && L.maplibreGL && (c.getContext('webgl2') || c.getContext('webgl'))); } catch (e) { return false; } })();
+const brightLayer = (opts = {}) => hasGL ? L.maplibreGL({ style: styleUrl(), attribution: MAP_ATTR, interactive: false, ...opts })
+  : L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '&copy; OpenStreetMap contributors', ...opts });
+// administrative boundaries (U.S. Census TIGERweb, built by scripts/fetch_boundaries.py)
+let _bnd; const boundaries = () => _bnd || (_bnd = fetch('data/boundaries.geojson').then(r => r.ok ? r.json() : null).catch(() => null));
+function drawBoundaries(m, onImagery = false) {
+  boundaries().then(g => {
+    if (!g || !m) return;
+    const line = onImagery ? '#ffffff' : '#5b6675';
+    const feats = k => ({ type: 'FeatureCollection', features: g.features.filter(f => f.properties.kind === k) });
+    const lyr = [];
+    lyr.push(L.geoJSON(feats('county'), { interactive: false, style: f => f.properties.geoid === '24510'
+      ? { color: onImagery ? '#ffd166' : '#0b5cd5', weight: 2.6, fillColor: '#0b5cd5', fillOpacity: onImagery ? 0 : .05, opacity: 1 }
+      : { color: line, weight: .9, opacity: onImagery ? .55 : .55, fill: false, dashArray: '3 3' } }).addTo(m));
+    lyr.push(L.geoJSON(feats('state'), { interactive: false, style: { color: line, weight: 1.8, opacity: onImagery ? .8 : .7, fill: false } }).addTo(m));
+    const city = g.features.find(f => f.properties.geoid === '24510');
+    if (city) lyr.push(L.marker([39.386, -76.612], { interactive: false, icon: L.divIcon({ className: 'bnd-label' + (onImagery ? ' img' : ''), html: 'BALTIMORE CITY', iconSize: [120, 14] }) }).addTo(m));
+    (m._bnd || []).forEach(l => l.remove()); m._bnd = lyr;
+  });
+}
 const MAP_ATTR = '<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> &copy; <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> · Monitors: EPA AirNow';
-function setBasemapStyle() { try { if (tiles && tiles.getMaplibreMap) tiles.getMaplibreMap().setStyle(styleUrl()); } catch (e) {} }
+
 function initMap() {
   map = L.map('map', { zoomControl: true, attributionControl: true, scrollWheelZoom: false }).setView([39.29, -76.62], 10);
-  let gl = false; try { const c = document.createElement('canvas'); gl = !!(window.maplibregl && L.maplibreGL && (c.getContext('webgl2') || c.getContext('webgl'))); } catch (e) {}
-  tiles = gl ? L.maplibreGL({ style: styleUrl(), attribution: MAP_ATTR, interactive: false }).addTo(map)
-    : L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '&copy; OpenStreetMap contributors · Monitors: EPA AirNow' }).addTo(map);
+  tiles = brightLayer().addTo(map);
+  drawBoundaries(map);
   mkLayer = L.layerGroup().addTo(map);
   map.on('click', e => setLocation(+e.latlng.lat.toFixed(4), +e.latlng.lng.toFixed(4), `Point ${e.latlng.lat.toFixed(3)}, ${e.latlng.lng.toFixed(3)}`));
   map.on('focus', () => map.scrollWheelZoom.enable()); map.on('blur', () => map.scrollWheelZoom.disable());
@@ -716,7 +740,6 @@ seg($('#nowSrc'), v => { if (v === 'mon' && !S.mon) { toast('Monitor archive not
 $('#themeBtn').onclick = () => {
   const r = document.documentElement, t = r.dataset.theme === 'light' ? 'dark' : 'light';
   r.dataset.theme = t; themeIcon(); try { localStorage.setItem('ba-theme', t); } catch (e) {}
-  setBasemapStyle();
   rerenderAll();
 };
 function rerenderAll() {

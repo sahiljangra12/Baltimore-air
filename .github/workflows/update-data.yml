@@ -24,6 +24,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Fetch boundaries (only if missing)
+        run: '[ -f data/boundaries.geojson ] || python scripts/fetch_boundaries.py || echo "boundaries fetch failed, will retry next run"'
       - name: Fetch AirNow hourly observations
         run: python scripts/fetch_airnow.py
       - name: Commit data

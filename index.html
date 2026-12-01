@@ -12,7 +12,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" crossorigin="">
-<link rel="stylesheet" href="assets/style.css?v=13">
+<link rel="stylesheet" href="assets/style.css?v=14">
 <script>try{const t=localStorage.getItem('ba-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 </head>
 <body>
@@ -61,8 +61,8 @@
       </div>
     </div>
     <div class="sat">
-      <div class="sat-bar"><span class="t">Satellite view · NASA GIBS</span>
-        <div class="seg" id="satSeg"><button class="btn on" data-v="true">True color</button><button class="btn" data-v="aod">Aerosols</button><button class="btn" data-v="no2">NO₂</button><button class="btn" data-v="night">Night lights</button></div></div>
+      <div class="sat-bar"><span class="t">Regional map · NASA satellite layers</span>
+        <div class="seg" id="satSeg"><button class="btn on" data-v="map">Map</button><button class="btn" data-v="true">Satellite</button><button class="btn" data-v="aod">Aerosols</button><button class="btn" data-v="no2">NO₂</button><button class="btn" data-v="night">Night lights</button></div></div>
       <div class="sat-body"><div id="satMap"></div><div class="sat-coord" id="satCoord">39.290°N 76.612°W</div></div>
       <div class="sat-foot"><span id="satSrc">—</span><span class="sat-legend" id="satLegend"></span></div>
     </div>
@@ -239,6 +239,7 @@
           <tr><td><b>MODIS combined aerosol optical depth</b></td><td>NASA EOSDIS GIBS (Terra + Aqua)</td><td>Column aerosol optical depth at 550 nm</td><td>Gridded daily</td><td>Daily</td><td>Column total, not surface PM2.5; no retrievals under cloud</td></tr>
           <tr><td><b>TROPOMI tropospheric NO₂</b></td><td>ESA / Copernicus Sentinel-5P, via NASA GIBS</td><td>Tropospheric NO₂ column</td><td>About 5.5 × 3.5 km</td><td>Daily (about 13:30 local overpass)</td><td>Shows traffic and port corridors; a column, not ground level</td></tr>
           <tr><td><b>VIIRS Black Marble</b></td><td>NASA EOSDIS GIBS</td><td>Night-time lights</td><td>About 500 m</td><td>2016 composite</td><td>Proxy for urban density and emission sources</td></tr>
+          <tr><td><b>Administrative boundaries</b></td><td>U.S. Census Bureau TIGERweb (State_County)</td><td>County, city and state polygons</td><td>Simplified to about 100 m</td><td>Static (refetched only if missing)</td><td>Baltimore City is outlined; built by <span class="mono">scripts/fetch_boundaries.py</span></td></tr>
           <tr><td><b>Basemaps</b></td><td>OpenFreeMap / OpenMapTiles (OpenStreetMap data); Esri place labels on the satellite panel</td><td>Streets, water, parks, buildings, place names</td><td>Vector tiles rendered with MapLibre GL</td><td>Weekly OpenStreetMap builds</td><td>Cartographic context only</td></tr>
         </tbody>
       </table>
@@ -319,6 +320,6 @@
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" crossorigin=""></script>
 <script src="https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.0.22/leaflet-maplibre-gl.js" crossorigin=""></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-<script src="assets/app.js?v=13"></script>
+<script src="assets/app.js?v=14"></script>
 </body>
 </html>
