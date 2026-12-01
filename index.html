@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" crossorigin="">
-<link rel="stylesheet" href="assets/style.css?v=26">
+<link rel="stylesheet" href="assets/style.css?v=27">
 <script>try{const t=localStorage.getItem('ba-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}
 try{if('scrollRestoration' in history)history.scrollRestoration='manual';var nav=(performance.getEntriesByType&&performance.getEntriesByType('navigation')[0]||{}).type;if(location.hash){if(nav!=='reload')window.__deep=location.hash.slice(1);history.replaceState(null,'',location.pathname+location.search)}}catch(e){}</script>
 <style id="boot-css">
@@ -254,7 +254,7 @@ setTimeout(function(){if(window.BootUI)BootUI.finish(window.__afterBoot)},25000)
   <section id="plan">
     <div class="sec-head"><div><div class="kicker"><span class="n">04</span>Planner</div><h2>Best hours to be outside, next 48 h</h2>
       <p>Each hour is scored on forecast AQI, UV, rain chance and temperature, counting daylight hours (6 am to 10 pm) only. The outlined cells are the best 2-hour windows for a run, a walk or opening the windows.</p></div></div>
-    <div class="grid" style="grid-template-columns:minmax(0,2fr) minmax(0,1fr)">
+    <div class="grid g21">
       <div class="card"><h3>Hourly outlook</h3><p class="sub">Colour shows the forecast AQI. Blue dot: rain chance ≥ 50%. Dark dot: UV index ≥ 6.</p>
         <div class="strip" id="strip"></div><div class="strip-l" id="stripL"></div></div>
       <div class="card"><h3>Top windows</h3><p class="sub">Ranked by combined score</p><div id="wins" class="ctrl"></div></div>
@@ -281,7 +281,7 @@ setTimeout(function(){if(window.BootUI)BootUI.finish(window.__afterBoot)},25000)
   <section id="validate">
     <div class="sec-head"><div><div class="kicker"><span class="n">06</span>Validation</div><h2>How good is the model? (model vs. monitor)</h2>
       <p>The forecast model is about 40 km across, so it cannot see neighbourhood-scale sources. Here its hourly PM2.5 is checked against the nearest regulatory monitor over the last 7 days.</p></div></div>
-    <div class="grid" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+    <div class="grid g2">
       <div class="card"><div class="stats" id="valStats"></div><div class="chart-box short"><canvas id="valScatter"></canvas></div></div>
       <div class="card"><h3>Hourly comparison</h3><p class="sub" id="valSub"></p><div class="chart-box"><canvas id="valLine"></canvas></div></div>
     </div>
@@ -302,7 +302,7 @@ setTimeout(function(){if(window.BootUI)BootUI.finish(window.__afterBoot)},25000)
     <!-- A. architecture -->
     <div class="card">
       <h3>A · System architecture</h3><p class="sub">Two paths feed the page. Regulatory monitor data are archived server-side by an hourly job, and model, weather and satellite data are requested by the browser at load.</p>
-      <div class="arch" role="img" aria-label="Data pipeline diagram">
+      <p class="arch-hint muted" style="display:none;font:500 11px var(--mono);margin:6px 0 0">Swipe sideways to see the whole diagram →</p><div class="arch" role="img" aria-label="Data pipeline diagram">
         <svg viewBox="0 0 1200 330" preserveAspectRatio="xMidYMid meet">
           <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="a-arrow"/></marker></defs>
           <g class="a-col"><text x="20" y="22" class="a-h">SOURCES</text></g>
@@ -349,15 +349,15 @@ setTimeout(function(){if(window.BootUI)BootUI.finish(window.__afterBoot)},25000)
       <table class="src">
         <thead><tr><th>Dataset</th><th>Provider</th><th>Variables used</th><th>Resolution</th><th>Refresh</th><th>Notes</th></tr></thead>
         <tbody>
-          <tr><td><b>AirNow Hourly AQ Obs</b></td><td>U.S. EPA, with Maryland Dept. of the Environment, DC DOEE</td><td>PM2.5, PM10, O₃, NO₂, CO, SO₂ concentrations; NowCast AQI for O₃, PM2.5, PM10; hourly AQI for NO₂</td><td>Point monitors; 27 sites within 90 km</td><td>Hourly (file posted about 35 min past the hour)</td><td>Preliminary, not quality-assured; regulatory data are finalised later in EPA AQS</td></tr>
-          <tr><td><b>CAMS global atmospheric composition forecast</b></td><td>ECMWF / Copernicus, served by Open-Meteo</td><td>PM2.5, PM10, O₃, NO₂, SO₂, CO, dust, UV index, US AQI and sub-indices</td><td>0.4° (about 45 km), 3-hourly, interpolated to hourly</td><td>Every 12 h; 5-day forecast; 92 days of history</td><td>Assimilates satellite retrievals; no local bias correction is applied here</td></tr>
-          <tr><td><b>Numerical weather models</b></td><td>Open-Meteo (best-match blend of national models)</td><td>2 m temperature, relative humidity, 10 m wind, rain probability, boundary-layer height</td><td>1 to 13 km by model, hourly</td><td>Hourly</td><td>Used for the pollution rose, ventilation analysis and the planner</td></tr>
-          <tr><td><b>VIIRS corrected reflectance (true colour)</b></td><td>NASA EOSDIS GIBS (NOAA-20)</td><td>True-colour imagery</td><td>About 250 to 375 m</td><td>Daily (previous day shown)</td><td>Context for smoke plumes and cloud</td></tr>
-          <tr><td><b>MODIS combined aerosol optical depth</b></td><td>NASA EOSDIS GIBS (Terra + Aqua)</td><td>Column aerosol optical depth at 550 nm</td><td>Gridded daily</td><td>Daily</td><td>Column total, not surface PM2.5; no retrievals under cloud</td></tr>
-          <tr><td><b>TROPOMI tropospheric NO₂</b></td><td>ESA / Copernicus Sentinel-5P, via NASA GIBS</td><td>Tropospheric NO₂ column</td><td>About 5.5 × 3.5 km</td><td>Daily (about 13:30 local overpass)</td><td>Shows traffic and port corridors; a column, not ground level</td></tr>
-          <tr><td><b>VIIRS Black Marble</b></td><td>NASA EOSDIS GIBS</td><td>Night-time lights</td><td>About 500 m</td><td>2016 composite</td><td>Proxy for urban density and emission sources</td></tr>
-          <tr><td><b>Administrative boundaries</b></td><td>U.S. Census Bureau TIGERweb (State_County)</td><td>County, city and state polygons</td><td>Simplified to about 100 m</td><td>Static (refetched only if missing)</td><td>Baltimore City is outlined; built by <span class="mono">scripts/fetch_boundaries.py</span></td></tr>
-          <tr><td><b>Basemaps</b></td><td>OpenFreeMap / OpenMapTiles (OpenStreetMap data); Esri place labels on the satellite panel</td><td>Streets, water, parks, buildings, place names</td><td>Vector tiles rendered with MapLibre GL</td><td>Weekly OpenStreetMap builds</td><td>Cartographic context only</td></tr>
+          <tr><td data-k="Dataset"><b>AirNow Hourly AQ Obs</b></td><td data-k="Provider">U.S. EPA, with Maryland Dept. of the Environment, DC DOEE</td><td data-k="Variables used">PM2.5, PM10, O₃, NO₂, CO, SO₂ concentrations; NowCast AQI for O₃, PM2.5, PM10; hourly AQI for NO₂</td><td data-k="Resolution">Point monitors; 27 sites within 90 km</td><td data-k="Refresh">Hourly (file posted about 35 min past the hour)</td><td data-k="Notes">Preliminary, not quality-assured; regulatory data are finalised later in EPA AQS</td></tr>
+          <tr><td data-k="Dataset"><b>CAMS global atmospheric composition forecast</b></td><td data-k="Provider">ECMWF / Copernicus, served by Open-Meteo</td><td data-k="Variables used">PM2.5, PM10, O₃, NO₂, SO₂, CO, dust, UV index, US AQI and sub-indices</td><td data-k="Resolution">0.4° (about 45 km), 3-hourly, interpolated to hourly</td><td data-k="Refresh">Every 12 h; 5-day forecast; 92 days of history</td><td data-k="Notes">Assimilates satellite retrievals; no local bias correction is applied here</td></tr>
+          <tr><td data-k="Dataset"><b>Numerical weather models</b></td><td data-k="Provider">Open-Meteo (best-match blend of national models)</td><td data-k="Variables used">2 m temperature, relative humidity, 10 m wind, rain probability, boundary-layer height</td><td data-k="Resolution">1 to 13 km by model, hourly</td><td data-k="Refresh">Hourly</td><td data-k="Notes">Used for the pollution rose, ventilation analysis and the planner</td></tr>
+          <tr><td data-k="Dataset"><b>VIIRS corrected reflectance (true colour)</b></td><td data-k="Provider">NASA EOSDIS GIBS (NOAA-20)</td><td data-k="Variables used">True-colour imagery</td><td data-k="Resolution">About 250 to 375 m</td><td data-k="Refresh">Daily (previous day shown)</td><td data-k="Notes">Context for smoke plumes and cloud</td></tr>
+          <tr><td data-k="Dataset"><b>MODIS combined aerosol optical depth</b></td><td data-k="Provider">NASA EOSDIS GIBS (Terra + Aqua)</td><td data-k="Variables used">Column aerosol optical depth at 550 nm</td><td data-k="Resolution">Gridded daily</td><td data-k="Refresh">Daily</td><td data-k="Notes">Column total, not surface PM2.5; no retrievals under cloud</td></tr>
+          <tr><td data-k="Dataset"><b>TROPOMI tropospheric NO₂</b></td><td data-k="Provider">ESA / Copernicus Sentinel-5P, via NASA GIBS</td><td data-k="Variables used">Tropospheric NO₂ column</td><td data-k="Resolution">About 5.5 × 3.5 km</td><td data-k="Refresh">Daily (about 13:30 local overpass)</td><td data-k="Notes">Shows traffic and port corridors; a column, not ground level</td></tr>
+          <tr><td data-k="Dataset"><b>VIIRS Black Marble</b></td><td data-k="Provider">NASA EOSDIS GIBS</td><td data-k="Variables used">Night-time lights</td><td data-k="Resolution">About 500 m</td><td data-k="Refresh">2016 composite</td><td data-k="Notes">Proxy for urban density and emission sources</td></tr>
+          <tr><td data-k="Dataset"><b>Administrative boundaries</b></td><td data-k="Provider">U.S. Census Bureau TIGERweb (State_County)</td><td data-k="Variables used">County, city and state polygons</td><td data-k="Resolution">Simplified to about 100 m</td><td data-k="Refresh">Static (refetched only if missing)</td><td data-k="Notes">Baltimore City is outlined; built by <span class="mono">scripts/fetch_boundaries.py</span></td></tr>
+          <tr><td data-k="Dataset"><b>Basemaps</b></td><td data-k="Provider">OpenFreeMap / OpenMapTiles (OpenStreetMap data); Esri place labels on the satellite panel</td><td data-k="Variables used">Streets, water, parks, buildings, place names</td><td data-k="Resolution">Vector tiles rendered with MapLibre GL</td><td data-k="Refresh">Weekly OpenStreetMap builds</td><td data-k="Notes">Cartographic context only</td></tr>
         </tbody>
       </table>
     </div>
@@ -438,6 +438,6 @@ setTimeout(function(){if(window.BootUI)BootUI.finish(window.__afterBoot)},25000)
 
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" crossorigin=""></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-<script src="assets/app.js?v=26"></script>
+<script src="assets/app.js?v=27"></script>
 </body>
 </html>

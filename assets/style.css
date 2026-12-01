@@ -65,7 +65,7 @@ section{padding:44px 0 6px}
 .card h3{margin:0 0 4px;font-size:14px;font-weight:600;letter-spacing:.01em}
 .card .sub{color:var(--muted);font-size:12.5px;margin:0 0 12px}
 .grid{display:grid;gap:14px}
-.g2{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}.g21{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
 
 /* ---------- hero (mission overview) ---------- */
 .hero-banner{position:relative;border-bottom:1px solid var(--panel-b);background:
@@ -220,7 +220,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;
 }
 @media (max-width:760px){
   .wrap{padding:0 14px}nav.links{display:none}#themeBtn{margin-left:auto}
-  .g2,.g3,.g4{grid-template-columns:1fr}
+  .g2,.g3,.g4,.g21{grid-template-columns:1fr}
   .readouts,.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
   .ro:nth-child(3n),.tiles .tile:nth-child(3n){border-right:1px solid var(--panel-b)}
   .ro:nth-child(2n),.tiles .tile:nth-child(2n){border-right:0}
@@ -295,3 +295,20 @@ ol.refs li{margin-bottom:7px}
 .you{width:16px;height:16px;border-radius:50%;background:#0b5cd5;border:3px solid #fff;box-shadow:0 0 0 6px rgba(11,92,213,.25),0 1px 4px rgba(0,0,0,.4)}
 .sat-coord{z-index:3}
 #windCanvas{z-index:2}
+
+/* ---------- phone polish ---------- */
+@media (max-width:760px){
+  .strip-l span:nth-child(n+25){display:none}
+  .arch{position:relative;-webkit-overflow-scrolling:touch}
+  .arch-hint{display:block!important}
+  .eq{white-space:normal;font-size:12px;line-height:1.7;overflow-wrap:anywhere}
+  table.src{min-width:0}
+  table.src thead{display:none}
+  table.src,table.src tbody,table.src tr,table.src td{display:block;width:100%}
+  table.src tr{padding:12px 0;border-bottom:1px solid var(--panel-b2)}
+  table.src td{border:0;padding:2px 0;font-size:13px}
+  table.src td:first-child{font-weight:600;font-size:14px;margin-bottom:4px}
+  table.src td:not(:first-child):before{content:attr(data-k);display:block;font:500 10px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);opacity:.75;margin-top:6px}
+  .stats .k,.stat .k{letter-spacing:.06em}
+  .card{padding:16px}
+}
