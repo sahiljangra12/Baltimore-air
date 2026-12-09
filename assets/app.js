@@ -859,7 +859,7 @@ function renderMOS() {
   const k = P.skill;
   // next-24 h peak, corrected vs raw
   const n24 = Math.min(24, P.fc.cor.length), pk = Math.max(...P.fc.cor.slice(0, n24)), pkr = Math.max(...P.fc.raw.slice(0, n24));
-  note.innerHTML = `Method used here: <b style="color:var(--text)">${METH[P.method]}</b>. Next 24 h peak: <b style="color:var(--text)">${pk.toFixed(1)} ${unit}</b> calibrated vs. ${pkr.toFixed(1)} raw CAMS. Last reading ${P.obs_last} ${unit} (${fmtFull.format(P.t_last + 3600e3)}). Trained on ${P.n_train} hours.`;
+  note.innerHTML = (P.method === 'raw' ? `At this monitor none of the corrections beat raw CAMS over the last week, so the blue line is CAMS itself, with an error band from its own track record. Next 24 h peak: <b style="color:var(--text)">${pk.toFixed(1)} ${unit}</b>.` : `Method used here: <b style="color:var(--text)">${METH[P.method]}</b>. Next 24 h peak: <b style="color:var(--text)">${pk.toFixed(1)} ${unit}</b> calibrated vs. ${pkr.toFixed(1)} raw CAMS.`) + ` Last reading ${P.obs_last} ${unit} (${fmtFull.format(P.t_last + 3600e3)}). Trained on ${P.n_train} hours.`;
   $('#mosSkillSub').textContent = `${esc(st.name)}, ${lab}: out-of-sample error of 48-hour forecasts over the last ${X.mos.backtest_days} days${k ? ` (${k.n} forecast hours)` : ''}.`;
   $('#mosStats').innerHTML = k ? [['Raw CAMS error', k.rmse_raw.toFixed(1) + ' ' + unit], ['Calibrated error', k.rmse_cor.toFixed(1) + ' ' + unit],
     ['Error cut vs CAMS', Math.round(100 * k.skill_raw) + '%'], ['vs. "same as now"', (k.skill_per >= 0 ? Math.round(100 * k.skill_per) + '% better' : Math.round(-100 * k.skill_per) + '% worse')]]
