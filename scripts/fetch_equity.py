@@ -2,7 +2,7 @@
 
 - Tract polygons: U.S. Census TIGERweb (Tracts_Blocks, layer 0).
 - Adult asthma and COPD prevalence: CDC PLACES, tract release (BRFSS-based model estimates).
-- Median household income and poverty rate: ACS 5-year (U.S. Census API).
+- Median household income and poverty rate: ACS 5-year, from Esri Living Atlas copies of the Census tables.
 Runs only when the file is missing or older than 30 days.
 """
 import json, os, sys, time, urllib.parse
@@ -21,22 +21,18 @@ def main():
         {"countyfips": "24510", "$where": "measureid in('CASTHMA','COPD')", "$limit": 5000}))
     for r in rows:
         d = places.setdefault(r["locationname"], {}); d[r["measureid"]] = float(r["data_value"]); d["pop"] = int(float(r.get("totalpopulation") or 0)); d["year"] = r["year"]
-    acs = {}
-    for yr in (2023, 2022):
-        try:
-            a = get_json(f"https://api.census.gov/data/{yr}/acs/acs5?get=B01003_001E,B19013_001E,B17001_001E,B17001_002E&for=tract:*&in=state:24%20county:510")
-            hdr = a[0]
-            for r in a[1:]:
-                d = dict(zip(hdr, r)); gid = "24510" + d["tract"]
-                inc = int(d["B19013_001E"]); pt = int(d["B17001_001E"]); pp = int(d["B17001_002E"])
-                acs[gid] = {"pop": int(d["B01003_001E"]), "income": inc if inc > 0 else None, "poverty": round(100 * pp / pt, 1) if pt > 0 else None}
-            acs_year = yr; break
-        except Exception as e:
-            print("acs", yr, e)
-            try:
-                from common import http
-                print(http(f"https://api.census.gov/data/{yr}/acs/acs5?get=B01003_001E&for=tract:*&in=state:24%20county:510", tries=1)[:300])
-            except Exception as e2: print("acs raw", e2)
+    # ACS 5-year income and poverty, via Esri's public Living Atlas copies of the Census tables
+    # (the Census API itself now requires a key)
+    acs = {}; acs_year = None
+    base = "https://services.arcgis.com/P3ePLMYs2RVChkJx/arcgis/rest/services/{}/FeatureServer/2/query?"
+    qq = lambda fields: urllib.parse.urlencode(dict(where="GEOID LIKE '24510%'", outFields=fields, returnGeometry="false", f="json", resultRecordCount=2000))
+    try:
+        for f in get_json(base.format("ACS_Poverty_by_Age_Boundaries") + qq("GEOID,B17020_001E,B17020_calc_pctPovE"))["features"]:
+            a = f["attributes"]; acs.setdefault(a["GEOID"], {})["poverty"] = a["B17020_calc_pctPovE"]; acs[a["GEOID"]]["pop"] = a["B17020_001E"]
+        for f in get_json(base.format("ACS_Median_Income_by_Race_and_Age_Selp_Emp_Boundaries") + qq("GEOID,B19049_001E"))["features"]:
+            a = f["attributes"]; acs.setdefault(a["GEOID"], {})["income"] = a["B19049_001E"]
+        acs_year = "ACS 5-year (latest, via Esri Living Atlas)"
+    except Exception as e: print("acs", e)
     feats = []
     for f in g["features"]:
         gid = f["properties"]["GEOID"]; p = places.get(gid, {}); a = acs.get(gid, {})
@@ -45,7 +41,7 @@ def main():
         feats.append({"type": "Feature", "geometry": f["geometry"], "properties": {
             "geoid": gid, "name": "Tract " + f["properties"]["BASENAME"], "pop": pop,
             "asthma": p.get("CASTHMA"), "copd": p.get("COPD"), "income": a.get("income"), "poverty": a.get("poverty")}})
-    dump(OUT, {"type": "FeatureCollection", "meta": {"places_year": next(iter(places.values()), {}).get("year"), "acs_year": acs_year if acs else None,
+    dump(OUT, {"type": "FeatureCollection", "meta": {"places_year": next(iter(places.values()), {}).get("year"), "acs": acs_year,
               "fetched": int(time.time())}, "features": feats})
     print("tracts", len(feats), "size", os.path.getsize(OUT) // 1024, "KB")
 

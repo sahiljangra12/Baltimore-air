@@ -1,12 +1,19 @@
 name: probe
 on: push
+permissions:
+  contents: write
 jobs:
   p:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q numpy
+      - run: python scripts/fetch_equity.py --force; python scripts/build_exposure.py; python scripts/fetch_context.py; python scripts/build_mos.py | tail -3
+        env:
+          PYTHONPATH: scripts
       - run: |
-          for s in ACS_Poverty_by_Age_Boundaries ACS_Median_Income_by_Race_and_Age_Selp_Emp_Boundaries; do
-            curl -sS -L -m 40 "https://services.arcgis.com/P3ePLMYs2RVChkJx/arcgis/rest/services/$s/FeatureServer/2/query?where=GEOID%3D'24510120100'&outFields=*&returnGeometry=false&f=json" | python3 -c "
-          import json,sys; d=json.load(sys.stdin); a=d['features'][0]['attributes']; fa={f['name']:f['alias'] for f in d['fields']}
-          [print(k,'|',fa.get(k,'')[:70],'|',v) for k,v in a.items() if k.endswith('E') or 'pct' in k.lower() or 'MED' in k.upper()]" | head -40
-          done
+          git config user.name probe; git config user.email probe@users.noreply.github.com
+          git checkout -b probe-out; git add -f data; git commit -qm out; git push -f origin probe-out
