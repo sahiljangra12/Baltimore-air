@@ -1,19 +1,13 @@
 name: probe
 on: push
-permissions:
-  contents: write
 jobs:
   p:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - run: pip install -q numpy
-      - run: python scripts/fetch_equity.py --force; python scripts/build_exposure.py; python scripts/fetch_context.py; python scripts/build_mos.py
-        env:
-          PYTHONPATH: scripts
       - run: |
-          git config user.name probe; git config user.email probe@users.noreply.github.com
-          git checkout -b probe-out; git add -f data; git commit -qm out; git push -f origin probe-out
+          for u in \
+           "https://data.cdc.gov/resource/cwsq-ngmh.json?\$select=measureid,count(*)&\$group=measureid&countyfips=24510" \
+           "https://services.arcgis.com/P3ePLMYs2RVChkJx/arcgis/rest/services/ACS_Poverty_by_Age_Boundaries/FeatureServer/2/query?where=GEOID%20like%20'24510%25'&outFields=*&resultRecordCount=1&f=json" \
+           "https://services.arcgis.com/P3ePLMYs2RVChkJx/arcgis/rest/services/ACS_Median_Income_by_Race_and_Age_Selp_Emp_Boundaries/FeatureServer/2/query?where=GEOID%20like%20'24510%25'&outFields=*&resultRecordCount=1&f=json" \
+           "https://onemap.cdc.gov/OneMapServices/rest/services/SVI/CDC_ATSDR_Social_Vulnerability_Index_2022_USA/FeatureServer?f=json" ; do
+            echo "=== $u"; curl -sS -L -m 40 -o /tmp/o -w "status %{http_code} size %{size_download}\n" "$u"; head -c 1500 /tmp/o; echo; done
