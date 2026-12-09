@@ -16,10 +16,11 @@ def near_road_shares(features, buf_m=200, step_m=120):
     """Share of each tract's area (sampled on a 120 m grid) lying within 200 m of a major road."""
     import math
     q = '[out:json][timeout:90];way["highway"~"^(motorway|trunk|primary|motorway_link|trunk_link|primary_link)$"](39.17,-76.74,39.40,-76.50);out geom;'
-    try:
-        d = get_json("https://overpass-api.de/api/interpreter?" + urllib.parse.urlencode({"data": q}), timeout=120)
-    except Exception as e:
-        print("overpass", e); return {}
+    d = None
+    for host in ("https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter"):
+        try: d = get_json(host + "?" + urllib.parse.urlencode({"data": q}), timeout=120); break
+        except Exception as e: print("overpass", host, e)
+    if d is None: return {}
     lat0 = 39.29; kx = 111320 * math.cos(math.radians(lat0)); ky = 110540
     P = lambda lo, la: ((lo + 76.6) * kx, (la - lat0) * ky)
     segs = []
@@ -72,12 +73,21 @@ def main():
     # (the Census API itself now requires a key)
     acs = {}; acs_year = None
     base = "https://services.arcgis.com/P3ePLMYs2RVChkJx/arcgis/rest/services/{}/FeatureServer/2/query?"
-    qq = lambda fields: urllib.parse.urlencode(dict(where="GEOID LIKE '24510%'", outFields=fields, returnGeometry="false", f="json", resultRecordCount=2000))
+    def pages(svc, fields):
+        off = 0
+        while True:
+            d = get_json(base.format(svc) + urllib.parse.urlencode(dict(where="GEOID LIKE '24510%'", outFields=fields, returnGeometry="false",
+                                                                          f="json", resultOffset=off, resultRecordCount=1000, orderByFields="GEOID")))
+            feats = d.get("features", [])
+            yield from feats
+            if not feats or not d.get("exceededTransferLimit"): break
+            off += len(feats)
     try:
-        for f in get_json(base.format("ACS_Poverty_by_Age_Boundaries") + qq("GEOID,B17020_001E,B17020_calc_pctPovE"))["features"]:
+        for f in pages("ACS_Poverty_by_Age_Boundaries", "GEOID,B17020_001E,B17020_calc_pctPovE"):
             a = f["attributes"]; acs.setdefault(a["GEOID"], {})["poverty"] = a["B17020_calc_pctPovE"]; acs[a["GEOID"]]["pop"] = a["B17020_001E"]
-        for f in get_json(base.format("ACS_Median_Income_by_Race_and_Age_Selp_Emp_Boundaries") + qq("GEOID,B19049_001E"))["features"]:
+        for f in pages("ACS_Median_Income_by_Race_and_Age_Selp_Emp_Boundaries", "GEOID,B19049_001E"):
             a = f["attributes"]; acs.setdefault(a["GEOID"], {})["income"] = a["B19049_001E"]
+        print("acs tracts", len(acs))
         acs_year = "ACS 5-year (latest, via Esri Living Atlas)"
     except Exception as e: print("acs", e)
     roads = near_road_shares(g["features"])
