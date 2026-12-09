@@ -790,6 +790,21 @@ function renderBrief() {
     if (S.val && S.val.n > 24 && Math.abs(S.val.bias) >= 1.5) adj = ` Over the past week the forecast model has run <b>${S.val.bias > 0 ? '+' : ''}${S.val.bias.toFixed(1)} µg/m³</b> ${S.val.bias > 0 ? 'above' : 'below'} the monitors for PM2.5, so real values are likely ${S.val.bias > 0 ? 'lower' : 'higher'} than forecast.`;
     sig.push({ k: 'Next 24 hours', s: chip(cat(pk).name.replace('Unhealthy for Sensitive Groups', 'USG'), pk), t: `The forecast peaks at AQI <b>${pk}</b> (${cat(pk).name.toLowerCase()}) around ${fmtHM.format(A.t[i0 + pi])}.${worst ? ` The worst day of the next five looks like <b>${fmtDay.format(worst.t).split(',')[0]}</b>, peaking near AQI ${worst.v}.` : ''}${adj}` });
   }
+  // 6b. smoke and air-mass origin
+  if (X.ctx && X.ctx.smoke) {
+    const sm = X.ctx.smoke, o = (X.ctx.origin || {})['10m'], nf = X.ctx.fires_near_path || 0;
+    const dirw = o ? compass(bearing(39.2904, -76.6122, o.lat, o.lon)) : null;
+    const lvl = sm.overhead ? { Light: 90, Medium: 140, Heavy: 190 }[sm.overhead] : nf > 20 ? 70 : 20;
+    sig.push({ k: 'Smoke & sources', s: chip(sm.overhead ? sm.overhead + ' smoke' : 'No smoke', lvl),
+      t: `${sm.overhead ? `NOAA analysts placed a <b>${sm.overhead.toLowerCase()}</b> smoke plume over Baltimore (${sm.date}); smoke aloft can raise surface PM2.5 when it mixes down in the afternoon.` : `No satellite-analysed smoke plume over Baltimore (${sm.date}).`}${o ? ` Near the ground, today's air was about <b>${o.km} km to the ${dirw}</b> ${o.h} hours ago` : ''}${nf ? `, and passed within 75 km of ${nf} fire detection${nf > 1 ? 's' : ''}.` : o ? ', with no fire detections along the way.' : ''}` });
+  }
+  // 6c. calibrated forecast
+  if (X.mos) {
+    const ms = mosStations('pm25')[0];
+    if (ms) { const P = ms.s.pol.pm25, n = Math.min(24, P.fc.cor.length), pk = Math.max(...P.fc.cor.slice(0, n)), pr = Math.max(...P.fc.raw.slice(0, n)), a2 = aqiOf('pm25', pk);
+      sig.push({ k: 'Calibrated outlook', s: chip('PM2.5 ' + pk.toFixed(0) + ' µg/m³', a2),
+        t: P.method === 'raw' ? `At ${esc(ms.s.name)} none of the corrections beat raw CAMS over the last week, so the model forecast stands: PM2.5 should peak near <b>${pk.toFixed(1)} µg/m³</b> in the next 24 h.` : `Corrected with ${esc(ms.s.name)}'s own recent errors, PM2.5 should peak near <b>${pk.toFixed(1)} µg/m³</b> in the next 24 h (raw CAMS: ${pr.toFixed(1)}).${P.skill && P.skill.skill_raw > 0.02 ? ` This correction cut forecast error by ${Math.round(100 * P.skill.skill_raw)}% over the last week.` : ''}` }); }
+  }
   // 6. confidence
   if (S.mon) {
     const age = (Date.now() - (S.mon.t[S.mon.latestIdx] + 3600e3)) / 3.6e6, n = near.length;
@@ -801,6 +816,208 @@ function renderBrief() {
   $('#briefSig').innerHTML = sig.map(x => `<div class="sig"><div class="sig-k">${x.k}${x.s}</div><p>${x.t}</p></div>`).join('');
   $('#briefTime').innerHTML = `<span class="dot live"></span>Written ${fmtFull.format(Date.now())}`;
   $('#briefFoot').textContent = 'Generated automatically from live EPA monitor readings, weather and the CAMS forecast, using fixed rules described in Methods (C9). It rewrites itself every time new data arrive (every 15 minutes).';
+}
+
+/* ---------------- NEW: calibrated forecast, neighbourhoods, source tracking ---------------- */
+const X = { mos: null, ctx: null, exp: null, tracts: null, mosPol: 'pm25', mosStn: null, eqMetric: 'vuln', eqMap: null, orMap: null };
+const POLU = { pm25: ['PM2.5', 'µg/m³'], o3: ['O₃', 'ppb'], no2: ['NO₂', 'ppb'] };
+const METH = { raw: 'Raw CAMS (no correction helped)', bias: 'CAMS minus its 7-day bias', mos: 'Regression on CAMS + daily cycle', mos_now: 'Regression + fading nowcast' };
+const tick = () => Math.floor(Date.now() / 600000);
+async function loadExtra() {
+  const g = u => getJSON(u + '?v=' + tick()).catch(() => null);
+  [X.mos, X.ctx, X.exp, X.tracts] = await Promise.all([g('data/mos.json'), g('data/context.json'), g('data/exposure.json'), X.tracts ? Promise.resolve(X.tracts) : g('data/tracts.geojson')]);
+  eqData();
+}
+function compass(b) { return ['north', 'north-northeast', 'northeast', 'east-northeast', 'east', 'east-southeast', 'southeast', 'south-southeast', 'south', 'south-southwest', 'southwest', 'west-southwest', 'west', 'west-northwest', 'northwest', 'north-northwest'][Math.round(((b % 360) + 360) % 360 / 22.5) % 16]; }
+function bearing(la1, lo1, la2, lo2) { const p = Math.PI / 180, y = Math.sin((lo2 - lo1) * p) * Math.cos(la2 * p), x = Math.cos(la1 * p) * Math.sin(la2 * p) - Math.sin(la1 * p) * Math.cos(la2 * p) * Math.cos((lo2 - lo1) * p); return Math.atan2(y, x) / p; }
+
+// ---- 07 calibrated forecast ----
+function mosStations(p) { return X.mos ? X.mos.stations.filter(s => s.pol[p] && s.pol[p].fc.t0).map(s => ({ s, d: km(S.loc.lat, S.loc.lon, s.lat, s.lon) })).sort((a, b) => a.d - b.d) : []; }
+function renderMOS() {
+  const note = $('#mosNote');
+  if (!X.mos) { note.innerHTML = '<span class="notice">The calibrated forecast is built hourly; it will appear after the next update.</span>'; return; }
+  const list = mosStations(X.mosPol);
+  const sel = $('#mosStn');
+  if (!list.length) { sel.innerHTML = ''; note.textContent = 'No monitor reports this pollutant yet.'; return; }
+  if (!X.mosStn || !list.find(o => o.s.id === X.mosStn)) X.mosStn = list[0].s.id;
+  sel.innerHTML = list.map(o => `<option value="${o.s.id}"${o.s.id === X.mosStn ? ' selected' : ''}>${esc(o.s.name)} · ${o.d.toFixed(0)} km</option>`).join('');
+  const st = list.find(o => o.s.id === X.mosStn).s, P = st.pol[X.mosPol], [lab, unit] = POLU[X.mosPol], T = theme();
+  const ft = i => P.fc.t0 + i * 3600e3, pt = i => P.past.t0 + P.past.t[i] * 3600e3;
+  const obs = P.past.obs.map((v, i) => ({ x: pt(i) + 3600e3, y: v }));
+  const rawPast = P.past.raw.map((v, i) => ({ x: pt(i) + 3600e3, y: v }));
+  const raw = P.fc.raw.map((v, i) => ({ x: ft(i), y: v })), cor = P.fc.cor.map((v, i) => ({ x: ft(i), y: v }));
+  const hi = P.fc.hi.map((v, i) => ({ x: ft(i), y: v })), lo = P.fc.lo.map((v, i) => ({ x: ft(i), y: v }));
+  const nowLine = { id: 'nowl', afterDatasetsDraw(c) { const x = c.scales.x.getPixelForValue(P.t_last + 3600e3), a = c.chartArea; if (x < a.left || x > a.right) return; const g = c.ctx; g.save(); g.strokeStyle = T.text; g.setLineDash([4, 4]); g.beginPath(); g.moveTo(x, a.top); g.lineTo(x, a.bottom); g.stroke(); g.setLineDash([]); g.fillStyle = T.text; g.font = '11px IBM Plex Mono, monospace'; g.fillText('LAST READING', x + 6, a.top + 12); g.restore(); } };
+  mkChart('mosChart', { type: 'line', plugins: [nowLine], data: { datasets: [
+    { label: '80% range', data: hi, borderWidth: 0, pointRadius: 0, backgroundColor: alpha('#3b8eea', .18), fill: '+1', order: 5 },
+    { label: '_lo', data: lo, borderWidth: 0, pointRadius: 0, fill: false, order: 5 },
+    { label: 'Monitor', data: obs, borderColor: T.fg, borderWidth: 1.8, pointRadius: 0, tension: .25, order: 1 },
+    { label: 'CAMS raw', data: rawPast.concat(raw), borderColor: alpha('#9aa8b8', .9), borderDash: [5, 4], borderWidth: 1.4, pointRadius: 0, tension: .25, order: 3 },
+    { label: 'Calibrated forecast', data: cor, borderColor: '#3b8eea', borderWidth: 2.4, pointRadius: 0, tension: .25, order: 2 }] },
+    options: baseOpts({ scales: { x: axis({ type: 'linear', min: obs.length ? obs[0].x : ft(0), max: ft(P.fc.cor.length - 1), ticks: { color: T.text, maxTicksLimit: 8, callback: v => fmtTick.format(v) } }), y: axis({ beginAtZero: true, title: { display: true, text: `${lab} (${unit})`, color: T.text } }) },
+      plugins: { ...baseOpts().plugins, legend: { labels: { color: T.text, boxWidth: 12, usePointStyle: true, filter: i => !i.text.startsWith('_') } }, tooltip: { ...baseOpts().plugins.tooltip, filter: i => !i.dataset.label.startsWith('_'), callbacks: { title: it => fmtFull.format(it[0].parsed.x) } } } }) });
+  const k = P.skill;
+  // next-24 h peak, corrected vs raw
+  const n24 = Math.min(24, P.fc.cor.length), pk = Math.max(...P.fc.cor.slice(0, n24)), pkr = Math.max(...P.fc.raw.slice(0, n24));
+  note.innerHTML = `Method used here: <b style="color:var(--text)">${METH[P.method]}</b>. Next 24 h peak: <b style="color:var(--text)">${pk.toFixed(1)} ${unit}</b> calibrated vs. ${pkr.toFixed(1)} raw CAMS. Last reading ${P.obs_last} ${unit} (${fmtFull.format(P.t_last + 3600e3)}). Trained on ${P.n_train} hours.`;
+  $('#mosSkillSub').textContent = `${esc(st.name)}, ${lab}: out-of-sample error of 48-hour forecasts over the last ${X.mos.backtest_days} days${k ? ` (${k.n} forecast hours)` : ''}.`;
+  $('#mosStats').innerHTML = k ? [['Raw CAMS error', k.rmse_raw.toFixed(1) + ' ' + unit], ['Calibrated error', k.rmse_cor.toFixed(1) + ' ' + unit],
+    ['Error cut vs CAMS', Math.round(100 * k.skill_raw) + '%'], ['vs. "same as now"', (k.skill_per >= 0 ? Math.round(100 * k.skill_per) + '% better' : Math.round(-100 * k.skill_per) + '% worse')]]
+    .map(([a, b]) => `<div class="stat"><div class="k">${a}</div><div class="v">${b}</div></div>`).join('') : '<div class="notice" style="grid-column:1/-1">Not enough history to score yet.</div>';
+  // table of all monitors
+  const rows = []; for (const s of X.mos.stations) for (const [p, v] of Object.entries(s.pol)) if (v.skill) rows.push({ s, p, v });
+  rows.sort((a, b) => b.v.skill.skill_raw - a.v.skill.skill_raw);
+  const med = rows.length ? rows.map(r => r.v.skill.skill_raw).sort((a, b) => a - b)[rows.length >> 1] : 0;
+  $('#mosTable').innerHTML = `<p class="sub" style="margin:0 0 8px">Median error cut: <b style="color:var(--text)">${Math.round(100 * med)}%</b> across ${rows.length} monitor–pollutant pairs.</p>` + rows.map(r => {
+    const g = Math.max(0, r.v.skill.skill_raw);
+    return `<button class="mt-row${r.s.id === st.id && r.p === X.mosPol ? ' on' : ''}" data-s="${r.s.id}" data-p="${r.p}"><span class="mt-n">${esc(r.s.name)}</span><span class="mt-p">${POLU[r.p][0]}</span><span class="mt-b"><i style="width:${Math.round(g * 100)}%"></i></span><span class="mt-v">${g > 0 ? '−' + Math.round(100 * g) + '%' : '0%'}</span></button>`;
+  }).join('');
+}
+function bindMOS() {
+  seg($('#mosPol'), v => { X.mosPol = v; X.mosStn = null; renderMOS(); });
+  $('#mosStn').addEventListener('change', e => { X.mosStn = e.target.value; renderMOS(); });
+  $('#mosTable').addEventListener('click', e => { const b = e.target.closest('.mt-row'); if (!b) return; X.mosPol = b.dataset.p; X.mosStn = b.dataset.s; $$('#mosPol button').forEach(x => x.classList.toggle('on', x.dataset.v === X.mosPol)); renderMOS(); });
+}
+
+// ---- 08 neighbourhoods ----
+const EQ = {
+  vuln: { lab: 'Air-health vulnerability index', unit: '', d: 'Mean percentile of road proximity, adult asthma and poverty (0 = lowest burden, 100 = highest).', pal: ['#fff5d6', '#fdbf6f', '#f46d43', '#c2185b', '#5e1f6b'] },
+  near_road: { lab: 'Area within 200 m of a major road', unit: '%', d: 'Share of the tract within 200 m of a motorway, trunk or primary road (OpenStreetMap). Traffic pollution falls off sharply over this distance.', pal: ['#f7f7f7', '#d9d9d9', '#fdae6b', '#e6550d', '#7f2704'] },
+  asthma: { lab: 'Adults with current asthma', unit: '%', d: 'CDC PLACES model-based estimate for adults 18+.', pal: ['#f2f0f7', '#cbc9e2', '#9e9ac8', '#756bb1', '#54278f'] },
+  poverty: { lab: 'People below the poverty line', unit: '%', d: 'American Community Survey 5-year estimate.', pal: ['#f7fcf5', '#c7e9c0', '#74c476', '#31a354', '#00441b'] },
+  pm25: { lab: 'PM2.5, 7-day mean from monitors', unit: 'µg/m³', d: 'Interpolated from regulatory monitors. Notice how little it varies: the monitors are too sparse to see neighbourhood differences.', pal: ['#fff7ec', '#fdd49e', '#fc8d59', '#d7301f', '#7f0000'] },
+  no2: { lab: 'NO₂, 7-day mean from monitors', unit: 'ppb', d: 'Interpolated from the handful of NO₂ monitors. Real NO₂ varies street by street near traffic, which this cannot show.', pal: ['#f7fbff', '#c6dbef', '#6baed6', '#2171b5', '#08306b'] }
+};
+function eqData() {
+  if (!X.tracts) return null;
+  const E = X.exp ? X.exp.tracts : {};
+  X.tracts.features.forEach(f => { const p = f.properties, e = E[p.geoid] || []; p.pm25 = e[0] ?? null; p.no2 = e[1] ?? null; p.vuln = e[3] ?? null; });
+  return X.tracts;
+}
+function eqStops(m) {
+  const v = X.tracts.features.map(f => f.properties[m]).filter(x => x != null).sort((a, b) => a - b);
+  if (!v.length) return null;
+  const q = f => v[Math.min(v.length - 1, Math.floor(f * (v.length - 1)))];
+  let s = [q(0), q(.25), q(.5), q(.75), q(1)];
+  for (let i = 1; i < s.length; i++) if (s[i] <= s[i - 1]) s[i] = s[i - 1] + 1e-6;
+  return s;
+}
+function eqPaint() {
+  const m = X.eqMetric, C = EQ[m], s = eqStops(m); if (!s) return;
+  const expr = ['case', ['==', ['get', m], null], '#c9ced6', ['interpolate', ['linear'], ['get', m], ...s.flatMap((x, i) => [x, C.pal[i]])]];
+  if (X.eqMap && X.eqMap.getLayer('tr-fill')) X.eqMap.setPaintProperty('tr-fill', 'fill-color', expr);
+  const fmt = x => m === 'pm25' ? x.toFixed(2) : m === 'no2' ? x.toFixed(1) : Math.round(x);
+  $('#eqLegend').innerHTML = `<div class="eql-t">${C.lab}${C.unit ? ` (${C.unit})` : ''}</div><div class="eql-bar" style="background:linear-gradient(90deg,${C.pal.join(',')})"></div><div class="eql-l"><span>${fmt(s[0])}</span><span>${fmt(s[2])}</span><span>${fmt(s[4])}</span></div>`;
+  $('#eqDesc').textContent = C.d;
+}
+function eqPopup(p) {
+  const f = (v, d = 0, u = '') => v == null ? '–' : (+v).toFixed(d) + u;
+  return `<div class="pp"><b>${esc(p.name)}</b><div class="pp-g">
+    <span>Vulnerability index</span><b>${f(p.vuln)}</b><span>Residents</span><b>${(+p.pop).toLocaleString()}</b>
+    <span>Near major roads</span><b>${f(p.near_road, 0, '%')}</b><span>Adult asthma</span><b>${f(p.asthma, 1, '%')}</b>
+    <span>Poverty</span><b>${f(p.poverty, 1, '%')}</b><span>Median income</span><b>${p.income ? '$' + (+p.income).toLocaleString() : '–'}</b>
+    <span>PM2.5 (7 d, monitors)</span><b>${f(p.pm25, 1)} µg/m³</b><span>NO₂ (7 d, monitors)</span><b>${f(p.no2, 1)} ppb</b></div></div>`;
+}
+function renderEquityText() {
+  const S2 = X.exp && X.exp.summary; if (!S2 || !X.tracts) return;
+  const row = (k, a, b, u, d = 1) => `<tr><td>${k}</td><td><b>${a == null ? '–' : (+a).toFixed(d) + u}</b></td><td>${b == null ? '–' : (+b).toFixed(d) + u}</td><td>${a != null && b != null && b ? ((a / b).toFixed(2) + '×') : '–'}</td></tr>`;
+  $('#eqCompare').innerHTML = `<table class="reg"><thead><tr><th></th><th>Poorest fifth</th><th>Least poor</th><th>Ratio</th></tr></thead><tbody>
+    ${row('Area near major roads', S2.near_road_high_poverty, S2.near_road_low_poverty, '%', 0)}${row('Adult asthma', S2.asthma_high_poverty, S2.asthma_low_poverty, '%')}
+    ${row('PM2.5, monitors (µg/m³)', S2.pm25_high_poverty, S2.pm25_low_poverty, '', 2)}${row('NO₂, monitors (ppb)', S2.no2_high_poverty, S2.no2_low_poverty, '', 1)}</tbody></table>`;
+  const top = X.tracts.features.map(f => f.properties).filter(p => p.vuln != null).sort((a, b) => b.vuln - a.vuln).slice(0, 8);
+  $('#eqTop').innerHTML = top.map((p, i) => `<button class="tt-row" data-g="${p.geoid}"><span class="tt-i">${i + 1}</span><span class="tt-n">${esc(p.name)}<small>${(+p.pop).toLocaleString()} residents · ${Math.round(p.near_road ?? 0)}% near roads · asthma ${p.asthma ?? '–'}% · poverty ${p.poverty ?? '–'}%</small></span><span class="tt-v">${p.vuln}</span></button>`).join('');
+  const share = S2.pop ? Math.round(100 * S2.pop_near_road / S2.pop) : null;
+  $('#eqGap').innerHTML = `<p>From ${S2.n_pm_sites} regulatory monitors, estimated 7-day PM2.5 ranges only from <b>${S2.pm25_range[0].toFixed(1)}</b> to <b>${S2.pm25_range[1].toFixed(1)} µg/m³</b> across all ${S2.tracts} tracts. It is the same in the poorest and least poor neighbourhoods (${S2.pm25_high_poverty.toFixed(1)} vs ${S2.pm25_low_poverty.toFixed(1)}).</p>
+    <p>The poorest fifth still has <b>${Math.round(S2.near_road_high_poverty)}%</b> of its area within 200 m of a major road (vs ${Math.round(S2.near_road_low_poverty)}%) and adult asthma of <b>${S2.asthma_high_poverty.toFixed(1)}%</b> (vs ${S2.asthma_low_poverty.toFixed(1)}%). About ${share}% of residents, roughly ${Math.round(S2.pop_near_road / 1000)}k people, live in the near-road parts of their tracts.</p>
+    <p>Traffic pollution such as NO₂ and ultrafine particles drops off within a few hundred metres of a road, far finer than the regulatory network can resolve. Dense, calibrated low-cost sensor networks such as Johns Hopkins&rsquo; SEARCH network and PurpleAir measure that gradient directly. This layer is built so their readings can replace the monitor-based estimate tract by tract.</p>`;
+}
+function initEquity() {
+  renderEquityText();
+  if (X.eqMap || !X.tracts) return;
+  const m = X.eqMap = glMap('eqMap', { center: [-76.615, 39.305], zoom: 10.7, credit: 'Tracts: U.S. Census · Health: CDC PLACES · ACS via Esri · Roads: © OpenStreetMap' });
+  if (!m) return;
+  m.on('load', () => {
+    const before = firstSymbol(m);
+    m.addSource('tr', { type: 'geojson', data: eqData(), promoteId: 'geoid' });
+    m.addLayer({ id: 'tr-fill', type: 'fill', source: 'tr', paint: { 'fill-color': '#ccc', 'fill-opacity': ['case', ['boolean', ['feature-state', 'hover'], false], .9, .74] } }, before);
+    m.addLayer({ id: 'tr-line', type: 'line', source: 'tr', paint: { 'line-color': '#ffffff', 'line-width': ['case', ['boolean', ['feature-state', 'hover'], false], 2.4, .6] } }, before);
+    eqPaint();
+    let hov = null;
+    m.on('mousemove', 'tr-fill', e => { const id = e.features[0].id; if (hov !== null) m.setFeatureState({ source: 'tr', id: hov }, { hover: false }); hov = id; m.setFeatureState({ source: 'tr', id }, { hover: true }); m.getCanvas().style.cursor = 'pointer'; });
+    m.on('mouseleave', 'tr-fill', () => { if (hov !== null) m.setFeatureState({ source: 'tr', id: hov }, { hover: false }); hov = null; m.getCanvas().style.cursor = ''; });
+    m.on('click', 'tr-fill', e => new maplibregl.Popup({ maxWidth: '300px' }).setLngLat(e.lngLat).setHTML(eqPopup(e.features[0].properties)).addTo(m));
+  });
+  seg($('#eqMetric'), v => { X.eqMetric = v; eqPaint(); });
+  $('#eqTop').addEventListener('click', e => {
+    const b = e.target.closest('.tt-row'); if (!b || !X.eqMap) return;
+    const f = X.tracts.features.find(x => x.properties.geoid === b.dataset.g); if (!f) return;
+    const pts = (f.geometry.type === 'Polygon' ? f.geometry.coordinates[0] : f.geometry.coordinates.flatMap(p => p[0]));
+    const bb = pts.reduce((a, c) => [Math.min(a[0], c[0]), Math.min(a[1], c[1]), Math.max(a[2], c[0]), Math.max(a[3], c[1])], [999, 999, -999, -999]);
+    X.eqMap.fitBounds([[bb[0], bb[1]], [bb[2], bb[3]]], { padding: 80, maxZoom: 14 });
+    new maplibregl.Popup({ maxWidth: '300px' }).setLngLat([(bb[0] + bb[2]) / 2, (bb[1] + bb[3]) / 2]).setHTML(eqPopup(f.properties)).addTo(X.eqMap);
+    $('#eqMap').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
+}
+
+// ---- 09 source tracking ----
+function renderOriginText() {
+  const C = X.ctx, box = $('#orStats'); if (!C) { box.innerHTML = '<div class="notice" style="grid-column:1/-1">Source tracking updates hourly; it will appear after the next update.</div>'; return; }
+  const sm = C.smoke, o = C.origin || {};
+  const smTxt = !sm || !sm.date ? ['Unknown', 'NOAA smoke analysis unavailable'] : sm.overhead ? [sm.overhead + ' smoke', `Inside a NOAA smoke plume (${sm.date})`] : ['None overhead', `No NOAA smoke plume over Baltimore (${sm.date})`];
+  const card = (k, v, s, c) => `<div class="stat"${c ? ` style="--sc:${c}"` : ''}><div class="k">${k}</div><div class="v" style="font-size:18px">${v}</div><div class="s">${s}</div></div>`;
+  const dir = lvl => o[lvl] ? compass(bearing(39.2904, -76.6122, o[lvl].lat, o[lvl].lon)) : null;
+  box.innerHTML = card('Smoke', smTxt[0], smTxt[1]) +
+    card('Ground-level air', o['10m'] ? `${o['10m'].km} km ${dir('10m')}` : '–', o['10m'] ? `where it was ${o['10m'].h} h ago` : '') +
+    card('Upper air (~1.5 km)', o['850hPa'] ? `${o['850hPa'].km} km ${dir('850hPa')}` : '–', o['850hPa'] ? `where it was ${o['850hPa'].h} h ago` : '') +
+    card('Fires near the path', C.fires_near_path ?? '–', `of ${C.fires ? C.fires.length : '–'} VIIRS detections (24 h)`);
+  $('#orNote').innerHTML = `Trajectories end at City Hall at ${C.traj_end ? fmtFull.format(C.traj_end) : '–'}; dots mark every 12 hours back. Fire and smoke data updated ${ago(C.updated * 1000)}. A fire counts as near the path within 75 km. Winter detections are mostly small agricultural and prescribed burns or industrial heat sources.`;
+}
+function initOrigin() {
+  renderOriginText();
+  const C = X.ctx; if (X.orMap || !C) return;
+  const m = X.orMap = glMap('orMap', { center: [-79, 40], zoom: 4.6, credit: 'Fires: NASA FIRMS · Smoke: NOAA HMS · Winds: Open-Meteo' });
+  if (!m) return;
+  m.on('load', () => {
+    const before = firstSymbol(m);
+    const smk = { type: 'FeatureCollection', features: ((C.smoke || {}).polygons || []).map(p => ({ type: 'Feature', properties: { d: p.d }, geometry: { type: 'Polygon', coordinates: [p.c.concat([p.c[0]])] } })) };
+    m.addSource('smk', { type: 'geojson', data: smk });
+    m.addLayer({ id: 'smk', type: 'fill', source: 'smk', paint: { 'fill-color': ['match', ['get', 'd'], 'Heavy', '#5b3a29', 'Medium', '#8a6347', '#a88a6c'], 'fill-opacity': ['match', ['get', 'd'], 'Heavy', .5, 'Medium', .38, .26] } }, before);
+    m.addSource('fire', { type: 'geojson', data: { type: 'FeatureCollection', features: (C.fires || []).map(f => ({ type: 'Feature', properties: { frp: f[2], t: f[3] }, geometry: { type: 'Point', coordinates: [f[1], f[0]] } })) } });
+    m.addLayer({ id: 'fire', type: 'circle', source: 'fire', paint: { 'circle-color': '#ff6a00', 'circle-opacity': .85, 'circle-stroke-color': '#fff', 'circle-stroke-width': .6, 'circle-radius': ['interpolate', ['linear'], ['sqrt', ['get', 'frp']], 0, 2, 10, 7] } });
+    const tf = [], tp = [], allc = [];
+    for (const [lvl, colr] of [['10m', '#0b8f8a'], ['850hPa', '#7c4dff']]) {
+      const p = (C.traj || {})[lvl]; if (!p || p.length < 2) continue;
+      tf.push({ type: 'Feature', properties: { c: colr }, geometry: { type: 'LineString', coordinates: p.map(q => [q[0], q[1]]) } });
+      p.forEach(q => { allc.push([q[0], q[1]]); if (q[2] && q[2] % 12 === 0) tp.push({ type: 'Feature', properties: { c: colr, l: `−${q[2]} h` }, geometry: { type: 'Point', coordinates: [q[0], q[1]] } }); });
+    }
+    m.addSource('trj', { type: 'geojson', data: { type: 'FeatureCollection', features: tf } });
+    m.addLayer({ id: 'trj-case', type: 'line', source: 'trj', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#fff', 'line-width': 6 } });
+    m.addLayer({ id: 'trj', type: 'line', source: 'trj', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': ['get', 'c'], 'line-width': 3.2 } });
+    m.addSource('trp', { type: 'geojson', data: { type: 'FeatureCollection', features: tp.concat([{ type: 'Feature', properties: { c: '#0b5cd5', l: 'Baltimore' }, geometry: { type: 'Point', coordinates: [-76.6122, 39.2904] } }]) } });
+    m.addLayer({ id: 'trp', type: 'circle', source: 'trp', paint: { 'circle-color': ['get', 'c'], 'circle-radius': 5, 'circle-stroke-color': '#fff', 'circle-stroke-width': 2 } });
+    m.addLayer({ id: 'trp-l', type: 'symbol', source: 'trp', layout: { 'text-field': ['get', 'l'], 'text-font': FONT_B, 'text-size': 11, 'text-offset': [0, 1.2], 'text-anchor': 'top' }, paint: { 'text-color': '#1f2937', 'text-halo-color': '#fff', 'text-halo-width': 1.6 } });
+    m.on('click', 'fire', e => { const p = e.features[0].properties; new maplibregl.Popup().setLngLat(e.lngLat).setHTML(`<div class="pp"><b>Fire detection</b><div class="pp-g"><span>Detected</span><b>${esc(p.t.replace('T', ' '))} UTC</b><span>Fire radiative power</span><b>${p.frp} MW</b></div></div>`).addTo(m); });
+    m.on('mouseenter', 'fire', () => m.getCanvas().style.cursor = 'pointer'); m.on('mouseleave', 'fire', () => m.getCanvas().style.cursor = '');
+    if (allc.length > 1) {
+      const bb = allc.reduce((a, c) => [Math.min(a[0], c[0]), Math.min(a[1], c[1]), Math.max(a[2], c[0]), Math.max(a[3], c[1])], [999, 999, -999, -999]);
+      m.fitBounds([[bb[0] - 1.5, bb[1] - 1.5], [bb[2] + 1.5, bb[3] + 1.5]], { padding: 30, maxZoom: 7, duration: 0 });
+    }
+  });
+}
+function lazyMap(sel, fn) {
+  const el = $(sel); if (!el) return;
+  if (!('IntersectionObserver' in window)) return fn();
+  const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); fn(); } }, { rootMargin: '400px' });
+  io.observe(el);
+}
+async function initExtra() {
+  try { await (S.xp || loadExtra()); } catch (e) {}
+  bindMOS(); renderMOS(); renderEquityText(); renderOriginText();
+  lazyMap('#eqMap', initEquity); lazyMap('#orMap', initOrigin);
+}
+async function refreshExtra() {
+  await loadExtra(); renderMOS(); eqData(); renderEquityText(); renderOriginText();
+  if (X.eqMap && X.eqMap.getSource('tr')) { X.eqMap.getSource('tr').setData(eqData()); eqPaint(); }
 }
 
 /* ---------------- REGION ---------------- */
@@ -910,6 +1127,7 @@ async function boot() {
   skeleton(); motion(); clock(); Sat.init();
   $('#locPill').textContent = S.loc.name;
   renderAqiTable(); bindMap(); bindTimeline(); initMap();
+  S.xp = loadExtra();
   B.start('mon');
   await loadMon();
   if (S.mon) {
@@ -937,14 +1155,16 @@ async function boot() {
   B.start('val'); await new Promise(r => setTimeout(r, 30));
   renderValidation(); renderRegion();
   B.ok('val', S.val && S.val.r != null ? 'Forecast vs monitors this week: r = ' + (+S.val.r).toFixed(2) : 'Validation ready');
-  B.start('brief'); await new Promise(r => setTimeout(r, 30));
+  B.start('brief'); try { await S.xp; } catch (e) {}
   renderBrief();
   B.ok('brief', 'Briefing written for ' + fmtFull.format(Date.now()));
   B.finish(window.__afterBoot);
+  initExtra();
   setInterval(async () => {
     if (document.hidden) return;
     await loadMon(); if (S.mon) $('#timeSlider').max = S.mon.t.length - 1;
     try { await loadModel(); } catch (e) {}
+    try { await refreshExtra(); } catch (e) {}
     renderNow(); renderMap(); renderTimeline(); renderPlan(); renderValidation(); renderTicker(); Sat.mark(); renderBrief();
   }, 15 * 60 * 1000);
 }

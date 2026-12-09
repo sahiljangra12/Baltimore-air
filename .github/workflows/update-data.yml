@@ -28,8 +28,22 @@ jobs:
         run: '[ -f data/boundaries.geojson ] || python scripts/fetch_boundaries.py || echo "boundaries fetch failed, will retry next run"'
       - name: Fetch AirNow hourly observations
         run: python scripts/fetch_airnow.py
+        env: { PYTHONPATH: scripts }
       - name: Snapshot the forecast model (fallback when Open-Meteo is busy)
         run: python scripts/fetch_model.py || echo "model snapshot failed, keeping previous"
+      - name: Install numpy
+        run: pip install -q numpy
+      - name: Calibrated forecasts for every monitor (MOS + out-of-sample skill)
+        run: python scripts/build_mos.py || echo "MOS failed, keeping previous"
+        env: { PYTHONPATH: scripts }
+      - name: Fires, smoke and back-trajectories
+        run: python scripts/fetch_context.py || echo "context failed, keeping previous"
+        env: { PYTHONPATH: scripts }
+      - name: Neighbourhood layer (monthly) and exposure index (hourly)
+        run: |
+          python scripts/fetch_equity.py || echo "equity fetch failed, keeping previous"
+          python scripts/build_exposure.py || echo "exposure failed"
+        env: { PYTHONPATH: scripts }
       - name: Commit data
         run: |
           git config user.name "baltimore-air-bot"

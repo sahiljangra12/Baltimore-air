@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" crossorigin="">
-<link rel="stylesheet" href="assets/style.css?v=27">
+<link rel="stylesheet" href="assets/style.css?v=32">
 <script>try{const t=localStorage.getItem('ba-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}
 try{if('scrollRestoration' in history)history.scrollRestoration='manual';var nav=(performance.getEntriesByType&&performance.getEntriesByType('navigation')[0]||{}).type;if(location.hash){if(nav!=='reload')window.__deep=location.hash.slice(1);history.replaceState(null,'',location.pathname+location.search)}}catch(e){}</script>
 <style id="boot-css">
@@ -131,8 +131,8 @@ setTimeout(function(){if(window.BootUI)BootUI.finish(window.__afterBoot)},25000)
       <img class="flag" src="assets/baltimore-flag.svg" alt="Flag of Baltimore City" title="Flag of Baltimore City" width="39" height="26">
     </a>
     <nav class="links">
-      <a href="#brief">Briefing</a><a href="#now">Now</a><a href="#map-sec">Map</a><a href="#timeline">Forecast</a><a href="#plan">Plan</a>
-      <a href="#patterns">Patterns</a><a href="#validate">Model check</a><a href="#region">Region</a><a href="#about">Methods</a>
+      <a href="#brief">Briefing</a><a href="#now">Now</a><a href="#map-sec">Map</a><a href="#timeline">Forecast</a><a href="#mos">Calibrated</a>
+      <a href="#equity">Neighbourhoods</a><a href="#origin">Smoke &amp; sources</a><a href="#validate">Model check</a><a href="#about">Methods</a>
     </nav>
     <div class="clock" id="clock"></div>
     <button class="btn icon-btn" id="themeBtn" title="Toggle light / dark" aria-label="Toggle light or dark mode">◐</button>
@@ -287,16 +287,75 @@ setTimeout(function(){if(window.BootUI)BootUI.finish(window.__afterBoot)},25000)
     </div>
   </section>
 
+
+  <!-- CORRECTED FORECAST (MOS) -->
+  <section id="mos">
+    <div class="sec-head"><div><div class="kicker"><span class="n">07</span>New · Calibrated forecast</div><h2>A forecast corrected by Baltimore&rsquo;s own monitors</h2>
+      <p>Global models miss local conditions, so every hour each monitor&rsquo;s recent errors are used to correct the CAMS forecast for that exact spot. The method is chosen per monitor and pollutant by how it would have done on held-out days, and the shaded band is an 80% range built from those out-of-sample errors. AirNow publishes a daily category forecast; this is hourly, monitor-specific and scored.</p></div></div>
+    <div class="grid g21">
+      <div class="card">
+        <div class="toolbar">
+          <div class="seg" id="mosPol"><button class="btn on" data-v="pm25">PM2.5</button><button class="btn" data-v="o3">O₃</button><button class="btn" data-v="no2">NO₂</button></div>
+          <span class="sp"></span><select id="mosStn" class="sel" aria-label="Monitor"></select>
+        </div>
+        <div class="chart-box tall"><canvas id="mosChart"></canvas></div>
+        <p class="sub" id="mosNote" style="margin:10px 0 0"></p>
+      </div>
+      <div class="card">
+        <h3>How much better?</h3><p class="sub" id="mosSkillSub">Out-of-sample error over the last 7 days (rolling 48-hour forecasts).</p>
+        <div class="stats" id="mosStats" style="grid-template-columns:repeat(2,minmax(0,1fr))"></div>
+        <h3 style="margin-top:14px">Every monitor</h3><p class="sub">Error reduction against raw CAMS, by monitor and pollutant.</p>
+        <div id="mosTable" class="mos-table"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- NEIGHBOURHOODS & HEALTH -->
+  <section id="equity">
+    <div class="sec-head"><div><div class="kicker"><span class="n">08</span>New · Neighbourhoods &amp; health</div><h2>Who carries the burden? Baltimore&rsquo;s 198 neighbourhoods</h2>
+      <p>Air quality joined with who lives where: traffic proximity from OpenStreetMap, adult asthma from CDC PLACES and poverty from the American Community Survey, combined into an air-health vulnerability index for every census tract. Click a tract for its numbers.</p></div></div>
+    <div class="map-layout">
+      <div class="card" style="padding:0;overflow:hidden"><div id="eqMap" class="gl-map" style="height:560px"></div></div>
+      <div class="side">
+        <div class="card">
+          <div class="seg seg-wrap" id="eqMetric"><button class="btn on" data-v="vuln">Vulnerability</button><button class="btn" data-v="near_road">Near major roads</button><button class="btn" data-v="asthma">Asthma</button><button class="btn" data-v="poverty">Poverty</button><button class="btn" data-v="pm25">PM2.5 (monitors)</button><button class="btn" data-v="no2">NO₂ (monitors)</button></div>
+          <div class="eq-legend" id="eqLegend"></div>
+          <p class="sub" id="eqDesc" style="margin:8px 0 0"></p>
+        </div>
+        <div class="card"><h3>High- vs low-poverty neighbourhoods</h3><p class="sub">Population-weighted, poorest fifth of tracts vs. least poor fifth.</p><div id="eqCompare"></div></div>
+      </div>
+    </div>
+    <div class="grid g2" style="margin-top:14px">
+      <div class="card"><h3>Most vulnerable tracts</h3><p class="sub">Highest air-health vulnerability index (0&ndash;100).</p><div id="eqTop"></div></div>
+      <div class="card callout"><h3>What the monitors cannot see</h3><div id="eqGap" class="m"></div></div>
+    </div>
+  </section>
+
+  <!-- SMOKE & AIR-MASS ORIGIN -->
+  <section id="origin">
+    <div class="sec-head"><div><div class="kicker"><span class="n">09</span>New · Source tracking</div><h2>Where today&rsquo;s air came from</h2>
+      <p>48-hour backward trajectories trace the air now over Baltimore back through the wind field, near the ground and at about 1.5 km. They are drawn with NASA satellite fire detections from the last 24 hours and NOAA&rsquo;s analysed smoke plumes, so you can see whether the air passed over fires or under smoke.</p></div></div>
+    <div class="map-layout">
+      <div class="card" style="padding:0;overflow:hidden"><div id="orMap" class="gl-map" style="height:560px"></div></div>
+      <div class="side">
+        <div class="stats" id="orStats" style="grid-template-columns:repeat(2,minmax(0,1fr))"></div>
+        <div class="card"><h3>Reading the map</h3>
+          <div class="or-key"><span><i style="background:#0b8f8a"></i>Near-ground air (10 m)</span><span><i style="background:#7c4dff"></i>Upper air (850 hPa, ~1.5 km)</span><span><i class="dot" style="background:#ff6a00"></i>Fire detected (VIIRS, 24 h)</span><span><i style="background:rgba(120,85,60,.45)"></i>Smoke plume (NOAA HMS)</span></div>
+          <p class="sub" id="orNote" style="margin:10px 0 0"></p></div>
+      </div>
+    </div>
+  </section>
+
   <!-- REGION -->
   <section id="region">
-    <div class="sec-head"><div><div class="kicker"><span class="n">07</span>Regional</div><h2>Baltimore vs. the region</h2>
+    <div class="sec-head"><div><div class="kicker"><span class="n">10</span>Regional</div><h2>Baltimore vs. the region</h2>
       <p>Current model AQI and the daily peak forecast for the next three days across the Mid-Atlantic corridor. Smoke and ozone episodes are regional, so watch upwind cities.</p></div></div>
     <div class="card" style="overflow-x:auto"><table class="reg" id="regTable"><tbody><tr><td class="muted">Loading…</td></tr></tbody></table></div>
   </section>
 
   <!-- ABOUT -->
   <section id="about">
-    <div class="sec-head"><div><div class="kicker"><span class="n">08</span>Methodology</div><h2>How this dashboard works: data, models and sources</h2>
+    <div class="sec-head"><div><div class="kicker"><span class="n">11</span>Methodology</div><h2>How this dashboard works: data, models and sources</h2>
       <p>How every number on this page is produced: the data pipeline, each source and its resolution, the algorithms and equations behind each panel, how the forecast is validated, and what the method cannot tell you.</p></div></div>
 
     <!-- A. architecture -->
@@ -357,6 +416,12 @@ setTimeout(function(){if(window.BootUI)BootUI.finish(window.__afterBoot)},25000)
           <tr><td data-k="Dataset"><b>TROPOMI tropospheric NO₂</b></td><td data-k="Provider">ESA / Copernicus Sentinel-5P, via NASA GIBS</td><td data-k="Variables used">Tropospheric NO₂ column</td><td data-k="Resolution">About 5.5 × 3.5 km</td><td data-k="Refresh">Daily (about 13:30 local overpass)</td><td data-k="Notes">Shows traffic and port corridors; a column, not ground level</td></tr>
           <tr><td data-k="Dataset"><b>VIIRS Black Marble</b></td><td data-k="Provider">NASA EOSDIS GIBS</td><td data-k="Variables used">Night-time lights</td><td data-k="Resolution">About 500 m</td><td data-k="Refresh">2016 composite</td><td data-k="Notes">Proxy for urban density and emission sources</td></tr>
           <tr><td data-k="Dataset"><b>Administrative boundaries</b></td><td data-k="Provider">U.S. Census Bureau TIGERweb (State_County)</td><td data-k="Variables used">County, city and state polygons</td><td data-k="Resolution">Simplified to about 100 m</td><td data-k="Refresh">Static (refetched only if missing)</td><td data-k="Notes">Baltimore City is outlined; built by <span class="mono">scripts/fetch_boundaries.py</span></td></tr>
+          <tr><td data-k="Dataset"><b>VIIRS active fires (FIRMS)</b></td><td data-k="Provider">NASA LANCE FIRMS (NOAA-20 VIIRS)</td><td data-k="Variables used">Fire detections, fire radiative power</td><td data-k="Resolution">375 m pixels</td><td data-k="Refresh">Hourly job; last 24 h of detections</td><td data-k="Notes">Nominal and high confidence only; eastern U.S. box</td></tr>
+          <tr><td data-k="Dataset"><b>HMS smoke polygons</b></td><td data-k="Provider">NOAA NESDIS Hazard Mapping System</td><td data-k="Variables used">Smoke extent and density (light, medium, heavy)</td><td data-k="Resolution">Analyst-drawn polygons</td><td data-k="Refresh">Daily, several updates</td><td data-k="Notes">Column smoke seen by satellite, not surface concentration</td></tr>
+          <tr><td data-k="Dataset"><b>Upper-air and surface winds</b></td><td data-k="Provider">Open-Meteo (NOAA GFS and other national models)</td><td data-k="Variables used">10 m and 850 hPa wind speed and direction</td><td data-k="Resolution">Sampled on a 1.5° × 2° grid</td><td data-k="Refresh">Hourly job</td><td data-k="Notes">Drives the 48 h back-trajectories</td></tr>
+          <tr><td data-k="Dataset"><b>CDC PLACES (tracts)</b></td><td data-k="Provider">CDC, from BRFSS small-area estimates</td><td data-k="Variables used">Adult current asthma, COPD prevalence</td><td data-k="Resolution">Census tract</td><td data-k="Refresh">Annual release; refreshed monthly</td><td data-k="Notes">Model-based estimates, not counts</td></tr>
+          <tr><td data-k="Dataset"><b>American Community Survey</b></td><td data-k="Provider">U.S. Census Bureau, via Esri Living Atlas</td><td data-k="Variables used">Poverty rate, median household income, population</td><td data-k="Resolution">Census tract</td><td data-k="Refresh">5-year estimates; refreshed monthly</td><td data-k="Notes">Carries sampling error at tract level</td></tr>
+          <tr><td data-k="Dataset"><b>Major roads</b></td><td data-k="Provider">OpenStreetMap contributors, via the Overpass API</td><td data-k="Variables used">Motorway, trunk and primary roads with ramps</td><td data-k="Resolution">Road centrelines</td><td data-k="Refresh">Monthly</td><td data-k="Notes">Proximity only; no traffic volumes</td></tr>
           <tr><td data-k="Dataset"><b>Basemaps</b></td><td data-k="Provider">OpenFreeMap / OpenMapTiles (OpenStreetMap data); Esri place labels on the satellite panel</td><td data-k="Variables used">Streets, water, parks, buildings, place names</td><td data-k="Resolution">Vector tiles rendered with MapLibre GL</td><td data-k="Refresh">Weekly OpenStreetMap builds</td><td data-k="Notes">Cartographic context only</td></tr>
         </tbody>
       </table>
@@ -390,6 +455,19 @@ setTimeout(function(){if(window.BootUI)BootUI.finish(window.__afterBoot)},25000)
         <p class="m">Wind sectors are translated to likely source regions: southwest is the Washington–Baltimore I-95 corridor, west and northwest is rural Maryland and Pennsylvania, and east and southeast is the Chesapeake Bay. The pollutant explanation depends on the season (May–September or the cool season). The 24-hour and 5-day outlook comes from the CAMS forecast. When the week's validation shows a PM2.5 bias of at least 1.5 µg/m³ (over more than 24 paired hours), the briefing says which way real values are likely to differ. Confidence is High when the latest monitor hour is under 2.5 h old and at least 4 nearby sites report; Medium when under 6 h old with at least 2 sites; Low otherwise.</p></div>
     </div>
 
+
+    <div class="grid g2" style="margin-top:14px">
+      <div class="card" style="grid-column:1/-1"><h3>C10 · Calibrated forecast (model output statistics)</h3><p class="sub">Run every hour by <span class="mono">scripts/build_mos.py</span> for each monitor within 60 km and each of PM2.5, O₃ and NO₂.</p>
+        <div class="eq">y<sub>t</sub> = β<sub>0</sub> + β<sub>1</sub> c<sub>t</sub> + β<sub>2</sub> sin(2πh<sub>t</sub>/24) + β<sub>3</sub> cos(2πh<sub>t</sub>/24) + ε<sub>t</sub><br>ŷ<sub>t</sub> = x<sub>t</sub>ᵀβ̂ + (y<sub>0</sub> − x<sub>0</sub>ᵀβ̂)·e<sup>−(t − t<sub>0</sub>)/6 h</sup><br>skill = 1 − RMSE<sub>corrected</sub> / RMSE<sub>CAMS</sub></div>
+        <p class="m">In words: the monitor reading <i>y</i> is modelled as a straight-line function of the CAMS value <i>c</i> plus a daily cycle in the local hour <i>h</i>, fitted by least squares with a small ridge penalty on the last 21 days. The forecast then adds today&rsquo;s error at the last observed hour, fading with a 6-hour time scale, so the first hours stay close to what the monitor reads now. Four candidates are compared: raw CAMS, CAMS minus its 7-day mean bias, the regression, and the regression with the fading nowcast. Each is re-fitted at origins every 6 hours over the last 7 days using only earlier data, then scored on the next 48 hours. The candidate with the lowest out-of-sample RMSE is used. The skill shown is from those same days, so it is slightly optimistic. The 80% band is the 10th to 90th percentile of the chosen method&rsquo;s out-of-sample errors in 6-hour lead-time bins. O₃ and NO₂ are converted from µg/m³ to ppb at 25 °C.</p></div>
+      <div class="card"><h3>C11 · Neighbourhood exposure and vulnerability</h3><p class="sub"><span class="mono">scripts/fetch_equity.py</span> (monthly) and <span class="mono">scripts/build_exposure.py</span> (hourly).</p>
+        <div class="eq">near-road share = (grid points within 200 m of a major road) / (grid points in tract), 120 m grid<br>V<sub>i</sub> = ⅓ [ P(road<sub>i</sub>) + P(asthma<sub>i</sub>) + P(poverty<sub>i</sub>) ] × 100</div>
+        <p class="m">In words: each tract is sampled on a 120 m grid, and the near-road share is the fraction of those points within 200 m of a motorway, trunk or primary road. <i>P</i>(·) is the tract&rsquo;s percentile rank among Baltimore City&rsquo;s 198 residential tracts, so the index <i>V</i> runs from 0 (lowest burden) to 100. PM2.5 and NO₂ for each tract are inverse-distance-weighted 7-day means from regulatory monitors within 40 km. They are shown but left out of the index because so few monitors barely vary between tracts. Comparisons between the poorest and least poor fifths are population-weighted. Tracts with fewer than 50 residents (parks, the harbour, industrial land) are excluded.</p></div>
+      <div class="card"><h3>C12 · Back-trajectories, fires and smoke</h3><p class="sub"><span class="mono">scripts/fetch_context.py</span>, hourly.</p>
+        <div class="eq">x(t − Δt) = x(t) − v(x(t), t)·Δt, &nbsp; Δt = 15 min, 48 h back<br>v interpolated bilinearly from a 1.5° × 2° grid of hourly winds</div>
+        <p class="m">In words: starting at City Hall at the latest hour, the air parcel is stepped backwards in time through the hourly wind field, at 10 m and at 850 hPa (about 1.5 km). This is a simplified kinematic trajectory without vertical motion or turbulence, in the spirit of NOAA HYSPLIT but much cruder. Treat it as the broad direction of travel, not an exact path. Fires come from VIIRS on NOAA-20 (nominal and high confidence, last 24 h). A fire counts as &ldquo;near the path&rdquo; within 75 km of either trajectory. The smoke flag is whether Baltimore lies inside today&rsquo;s (or else yesterday&rsquo;s) HMS smoke polygon, with its density.</p></div>
+    </div>
+
     <!-- D. limitations + E. reproducibility -->
     <div class="grid g2" style="margin-top:14px">
       <div class="card"><h3>D · Limitations and uncertainty</h3>
@@ -397,6 +475,9 @@ setTimeout(function(){if(window.BootUI)BootUI.finish(window.__afterBoot)},25000)
           <li><b>Preliminary data:</b> AirNow values are unvalidated and can be revised or removed. Use EPA AQS for regulatory analysis.</li>
           <li><b>Sparse network:</b> only a few sites measure each pollutant within the city, so the interpolated surface misses local gradients.</li>
           <li><b>Coarse model:</b> at 45 km the model gives the regional background. It typically misses near-road and industrial peaks and, as C5 shows, can be biased.</li>
+          <li><b>Calibrated forecast:</b> trained on about three weeks of data, so it adapts to recent conditions but can lag when the weather pattern changes abruptly. Skill is measured on recent days only.</li>
+          <li><b>Neighbourhood layer:</b> health and income figures are survey-based estimates with tract-level uncertainty, and road proximity is not traffic exposure. The index ranks relative burden; it is not a health-risk estimate.</li>
+          <li><b>Trajectories:</b> simplified two-level kinematic paths on a coarse grid; real air rises, sinks and mixes.</li>
           <li><b>Satellite columns:</b> AOD and NO₂ describe the whole atmospheric column at overpass time, not the air at breathing height, and are blank under cloud.</li>
           <li><b>Indices are not doses:</b> the AQI communicates risk categories. Individual exposure depends on time outdoors, activity and indoor air.</li>
           <li>This is not an official alerting service. For health decisions, follow <a href="https://mde.maryland.gov/programs/air/Pages/index.aspx" target="_blank" rel="noopener">MDE</a> and <a href="https://www.airnow.gov/?city=Baltimore&amp;state=MD" target="_blank" rel="noopener">AirNow</a> alerts.</li>
@@ -426,6 +507,12 @@ setTimeout(function(){if(window.BootUI)BootUI.finish(window.__afterBoot)},25000)
           <li>NASA EOSDIS. <i>Global Imagery Browse Services (GIBS).</i> <a href="https://nasa-gibs.github.io/gibs-api-docs/" target="_blank" rel="noopener">nasa-gibs.github.io</a></li>
           <li>Veefkind, J. P. et al. (2012). TROPOMI on the ESA Sentinel-5 Precursor. <i>Remote Sensing of Environment</i>, 120, 70–83.</li>
           <li>Shepard, D. (1968). A two-dimensional interpolation function for irregularly-spaced data. <i>Proc. 23rd ACM National Conference</i>, 517–524.</li>
+          <li>Glahn, H. R. &amp; Lowry, D. A. (1972). The use of model output statistics (MOS) in objective weather forecasting. <i>Journal of Applied Meteorology</i>, 11, 1203–1211.</li>
+          <li>Stein, A. F. et al. (2015). NOAA&rsquo;s HYSPLIT atmospheric transport and dispersion modeling system. <i>Bulletin of the American Meteorological Society</i>, 96, 2059–2077.</li>
+          <li>Schroeder, W. et al. (2014). The new VIIRS 375 m active fire detection data product: algorithm description and initial assessment. <i>Remote Sensing of Environment</i>, 143, 85–96.</li>
+          <li>CDC. <i>PLACES: Local Data for Better Health</i>, census tract data. <a href="https://www.cdc.gov/places/" target="_blank" rel="noopener">cdc.gov/places</a></li>
+          <li>U.S. EPA. <i>EJScreen technical documentation</i> (percentile-based indicators, traffic proximity). <a href="https://www.epa.gov/ejscreen" target="_blank" rel="noopener">epa.gov/ejscreen</a></li>
+          <li>Patton, A. et al. Non-linear probabilistic calibration of low-cost environmental air pollution sensor networks for neighborhood level spatiotemporal exposure assessment (Johns Hopkins, SEARCH network). <a href="https://stacks.cdc.gov/view/cdc/130357" target="_blank" rel="noopener">stacks.cdc.gov</a></li>
         </ol>
         <p class="m" style="margin-top:8px">Inspired by the JHU IDIES Baltimore real-time air-quality dashboard.</p></div>
     </div>
@@ -438,6 +525,6 @@ setTimeout(function(){if(window.BootUI)BootUI.finish(window.__afterBoot)},25000)
 
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" crossorigin=""></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-<script src="assets/app.js?v=27"></script>
+<script src="assets/app.js?v=32"></script>
 </body>
 </html>
