@@ -3,11 +3,11 @@ import json, math, time, urllib.request, urllib.parse
 
 UA = {"User-Agent": "baltimore-air/1.0 (+https://sahiljangra12.github.io/Baltimore-air/)"}
 
-def http(url, timeout=60, tries=3, wait=8):
+def http(url, timeout=60, tries=3, wait=8, data=None):
     last = None
     for i in range(tries):
         try:
-            req = urllib.request.Request(url, headers=UA)
+            req = urllib.request.Request(url, headers=UA, data=data)
             with urllib.request.urlopen(req, timeout=timeout) as r:
                 return r.read()
         except Exception as e:

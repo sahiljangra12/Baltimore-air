@@ -17,10 +17,16 @@ def near_road_shares(features, buf_m=200, step_m=120):
     import math
     q = '[out:json][timeout:90];way["highway"~"^(motorway|trunk|primary|motorway_link|trunk_link|primary_link)$"](39.17,-76.74,39.40,-76.50);out geom;'
     d = None
-    for host in ("https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter"):
-        try: d = get_json(host + "?" + urllib.parse.urlencode({"data": q}), timeout=120); break
-        except Exception as e: print("overpass", host, e)
-    if d is None: return {}
+    for attempt in range(3):
+        for host in ("https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter", "https://maps.mail.ru/osm/tools/overpass/api/interpreter"):
+            try: d = get_json(host, timeout=150, tries=2, wait=20, data=urllib.parse.urlencode({"data": q}).encode()); break
+            except Exception as e: print("overpass", host, e)
+        if d: break
+        time.sleep(30)
+    if d is None:   # keep last month's values rather than losing the layer
+        try:
+            old = json.load(open(OUT)); return {f["properties"]["geoid"]: f["properties"].get("near_road") for f in old["features"]}
+        except Exception: return {}
     lat0 = 39.29; kx = 111320 * math.cos(math.radians(lat0)); ky = 110540
     P = lambda lo, la: ((lo + 76.6) * kx, (la - lat0) * ky)
     segs = []
