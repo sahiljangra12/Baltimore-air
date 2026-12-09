@@ -2,6 +2,8 @@
 
 - Tract polygons: U.S. Census TIGERweb (Tracts_Blocks, layer 0).
 - Adult asthma and COPD prevalence: CDC PLACES, tract release (BRFSS-based model estimates).
+- Traffic proximity: share of each tract within 200 m of a motorway, trunk or primary road
+  (OpenStreetMap via the Overpass API), the kind of indicator EPA EJScreen uses.
 - Median household income and poverty rate: ACS 5-year, from Esri Living Atlas copies of the Census tables.
 Runs only when the file is missing or older than 30 days.
 """
@@ -9,6 +11,51 @@ import json, os, sys, time, urllib.parse
 from common import get_json, dump
 
 OUT = "data/tracts.geojson"
+
+def near_road_shares(features, buf_m=200, step_m=120):
+    """Share of each tract's area (sampled on a 120 m grid) lying within 200 m of a major road."""
+    import math
+    q = '[out:json][timeout:90];way["highway"~"^(motorway|trunk|primary|motorway_link|trunk_link|primary_link)$"](39.17,-76.74,39.40,-76.50);out geom;'
+    try:
+        d = get_json("https://overpass-api.de/api/interpreter?" + urllib.parse.urlencode({"data": q}), timeout=120)
+    except Exception as e:
+        print("overpass", e); return {}
+    lat0 = 39.29; kx = 111320 * math.cos(math.radians(lat0)); ky = 110540
+    P = lambda lo, la: ((lo + 76.6) * kx, (la - lat0) * ky)
+    segs = []
+    for w in d.get("elements", []):
+        g = w.get("geometry") or []
+        for a, b in zip(g, g[1:]): segs.append((*P(a["lon"], a["lat"]), *P(b["lon"], b["lat"])))
+    cell = 400; grid = {}
+    for k, (x1, y1, x2, y2) in enumerate(segs):
+        for gx in range(int(min(x1, x2) // cell) - 1, int(max(x1, x2) // cell) + 2):
+            for gy in range(int(min(y1, y2) // cell) - 1, int(max(y1, y2) // cell) + 2): grid.setdefault((gx, gy), []).append(k)
+    def dist(px, py, s):
+        x1, y1, x2, y2 = s; dx, dy = x2 - x1, y2 - y1; L = dx * dx + dy * dy
+        t = 0 if L == 0 else max(0, min(1, ((px - x1) * dx + (py - y1) * dy) / L))
+        return math.hypot(px - x1 - t * dx, py - y1 - t * dy)
+    def inside(x, y, ring):
+        c = False
+        for (ax, ay), (bx, by) in zip(ring, ring[1:] + ring[:1]):
+            if (ay > y) != (by > y) and x < (bx - ax) * (y - ay) / (by - ay + 1e-12) + ax: c = not c
+        return c
+    out = {}
+    for f in features:
+        geom = f["geometry"]; polys = [geom["coordinates"]] if geom["type"] == "Polygon" else geom["coordinates"]
+        rings = [[P(*c) for c in poly[0]] for poly in polys]
+        xs = [x for r in rings for x, _ in r]; ys = [y for r in rings for _, y in r]
+        n = near = 0; x = min(xs)
+        while x <= max(xs):
+            y = min(ys)
+            while y <= max(ys):
+                if any(inside(x, y, r) for r in rings):
+                    n += 1
+                    if any(dist(x, y, segs[k]) <= buf_m for k in grid.get((int(x // cell), int(y // cell)), [])): near += 1
+                y += step_m
+            x += step_m
+        if n: out[f["properties"]["GEOID"]] = round(100 * near / n, 1)
+    print("major-road segments", len(segs), "tracts scored", len(out))
+    return out
 
 def main():
     if os.path.exists(OUT) and time.time() - os.path.getmtime(OUT) < 30 * 86400 and "--force" not in sys.argv:
@@ -33,6 +80,7 @@ def main():
             a = f["attributes"]; acs.setdefault(a["GEOID"], {})["income"] = a["B19049_001E"]
         acs_year = "ACS 5-year (latest, via Esri Living Atlas)"
     except Exception as e: print("acs", e)
+    roads = near_road_shares(g["features"])
     feats = []
     for f in g["features"]:
         gid = f["properties"]["GEOID"]; p = places.get(gid, {}); a = acs.get(gid, {})
@@ -40,7 +88,8 @@ def main():
         if pop < 50: continue           # parks, the harbour, industrial tracts with no residents
         feats.append({"type": "Feature", "geometry": f["geometry"], "properties": {
             "geoid": gid, "name": "Tract " + f["properties"]["BASENAME"], "pop": pop,
-            "asthma": p.get("CASTHMA"), "copd": p.get("COPD"), "income": a.get("income"), "poverty": a.get("poverty")}})
+            "asthma": p.get("CASTHMA"), "copd": p.get("COPD"), "income": a.get("income"), "poverty": a.get("poverty"),
+            "near_road": roads.get(gid)}})
     dump(OUT, {"type": "FeatureCollection", "meta": {"places_year": next(iter(places.values()), {}).get("year"), "acs": acs_year,
               "fetched": int(time.time())}, "features": feats})
     print("tracts", len(feats), "size", os.path.getsize(OUT) // 1024, "KB")

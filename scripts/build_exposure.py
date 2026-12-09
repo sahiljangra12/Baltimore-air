@@ -1,9 +1,10 @@
 """Neighbourhood exposure and an air-health vulnerability index for Baltimore City tracts.
 
 Exposure: inverse-distance weighted (power 2, monitors within 40 km) 7-day mean PM2.5 and NO2 at each
-tract's centroid, plus the latest hour of PM2.5. Vulnerability index: the mean of four percentile ranks
-across tracts (7-day PM2.5, 7-day NO2, adult asthma prevalence, poverty rate), scaled 0-100, in the
-spirit of EPA EJScreen. With only a handful of regulatory monitors the exposure gradient is smooth;
+tract's centroid, plus the latest hour of PM2.5. Air-health vulnerability index: the mean of three
+percentile ranks across tracts (share of the tract within 200 m of a major road, adult asthma
+prevalence, poverty rate), scaled 0-100, in the spirit of EPA EJScreen. The monitor-based PM2.5 and
+NO2 surfaces are left out of the index because they barely vary between tracts. With only a handful of regulatory monitors the exposure gradient is smooth;
 a dense sensor network (e.g. SEARCH or PurpleAir) would sharpen it street by street.
 """
 import json, math, os, time
@@ -41,12 +42,12 @@ def main():
     rows = []
     for f in tr["features"]:
         la, lo = centroid(f["geometry"]); p = f["properties"]
-        rows.append([p["geoid"], idw(la, lo, pm), idw(la, lo, no2), idw(la, lo, pmnow), p.get("asthma"), p.get("poverty"), p["pop"], p.get("income")])
-    r_pm, r_no2, r_as, r_pov = prank([r[1] for r in rows]), prank([r[2] for r in rows]), prank([r[4] for r in rows]), prank([r[5] for r in rows])
+        rows.append([p["geoid"], idw(la, lo, pm), idw(la, lo, no2), idw(la, lo, pmnow), p.get("asthma"), p.get("poverty"), p["pop"], p.get("income"), p.get("near_road")])
+    r_rd, r_as, r_pov = prank([r[8] for r in rows]), prank([r[4] for r in rows]), prank([r[5] for r in rows])
     tracts = {}
     for i, r in enumerate(rows):
-        parts = [x for x in (r_pm[i], r_no2[i], r_as[i], r_pov[i]) if x is not None]
-        vi = round(sum(parts) / len(parts)) if len(parts) >= 3 else None
+        parts = [x for x in (r_rd[i], r_as[i], r_pov[i]) if x is not None]
+        vi = round(sum(parts) / len(parts)) if len(parts) == 3 else None
         tracts[r[0]] = [None if r[1] is None else round(r[1], 2), None if r[2] is None else round(r[2], 1), None if r[3] is None else round(r[3], 1), vi]
     # population-weighted summaries and a simple disparity measure
     def pw(idx, sel=lambda r: True):
@@ -59,7 +60,11 @@ def main():
     summary = {"pop": sum(r[6] for r in rows), "tracts": len(rows), "pw_pm25": pw(1), "pw_no2": pw(2),
                "pm25_high_poverty": pw(1, lambda r: r[5] is not None and r[5] >= q_hi), "pm25_low_poverty": pw(1, lambda r: r[5] is not None and r[5] <= q_lo),
                "no2_high_poverty": pw(2, lambda r: r[5] is not None and r[5] >= q_hi), "no2_low_poverty": pw(2, lambda r: r[5] is not None and r[5] <= q_lo),
-               "n_pm_sites": len(pm), "n_no2_sites": len(no2)}
+               "n_pm_sites": len(pm), "n_no2_sites": len(no2),
+               "pm25_range": [round(min(r[1] for r in rows if r[1] is not None), 2), round(max(r[1] for r in rows if r[1] is not None), 2)],
+               "near_road_high_poverty": pw(8, lambda r: r[5] is not None and r[5] >= q_hi), "near_road_low_poverty": pw(8, lambda r: r[5] is not None and r[5] <= q_lo),
+               "asthma_high_poverty": pw(4, lambda r: r[5] is not None and r[5] >= q_hi), "asthma_low_poverty": pw(4, lambda r: r[5] is not None and r[5] <= q_lo),
+               "pop_near_road": round(sum(r[6] * r[8] / 100 for r in rows if r[8] is not None))}
     dump("data/exposure.json", {"updated": int(time.time()), "fields": ["pm25_7d", "no2_7d", "pm25_now", "vuln"], "tracts": tracts, "summary": summary})
     print(summary)
 
