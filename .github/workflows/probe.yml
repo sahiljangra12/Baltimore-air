@@ -6,13 +6,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
-        with: {python-version: "3.12"}
+        with:
+          python-version: "3.12"
       - run: pip install -q numpy
-      - run: cd scripts && cd .. && python scripts/fetch_equity.py --force; python scripts/build_exposure.py; python scripts/fetch_context.py; python scripts/build_mos.py
-        env: {PYTHONPATH: scripts}
+      - run: python scripts/fetch_equity.py --force; python scripts/build_exposure.py; python scripts/fetch_context.py; python scripts/build_mos.py
+        env:
+          PYTHONPATH: scripts
       - uses: actions/upload-artifact@v4
-        with: {name: data, path: |
+        with:
+          name: data
+          path: |
             data/mos.json
             data/context.json
             data/exposure.json
-            data/tracts.geojson}
+            data/tracts.geojson
