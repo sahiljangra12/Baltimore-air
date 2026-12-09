@@ -1,0 +1,21 @@
+name: probe
+on: push
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          for u in \
+            "https://airfire-data-exports.s3-us-west-2.amazonaws.com/maps/purple_air/v4/pas.geojson" \
+            "https://airfire-data-exports.s3-us-west-2.amazonaws.com/maps/purple_air/v3/pas.geojson" \
+            "https://s3-us-west-2.amazonaws.com/airfire-data-exports/maps/purple_air/v4/pas.geojson" \
+            "https://airfire-data-exports.s3-us-west-2.amazonaws.com/?prefix=maps/&delimiter=/" \
+            "https://airfire-data-exports.s3-us-west-2.amazonaws.com/?prefix=maps/purple_air/&delimiter=/" \
+            "https://api.purpleair.com/v1/sensors?fields=latitude,longitude,pm2.5_atm&nwlng=-76.8&nwlat=39.45&selng=-76.45&selat=39.15" \
+            "https://firms.modaps.eosdis.nasa.gov/data/active_fire/noaa-20-viirs-c2/csv/J1_VIIRS_C2_USA_contiguous_and_Hawaii_24h.csv" \
+            "https://satepsanone.nesdis.noaa.gov/pub/FIRE/web/HMS/Smoke_Polygons/Shapefile/2026/12/" \
+            "https://data.cdc.gov/resource/cwsq-ngmh.json?countyfips=24510&measureid=CASTHMA&\$limit=3" \
+            "https://api.census.gov/data/2023/acs/acs5?get=NAME,B01003_001E,B19013_001E&for=tract:*&in=state:24%20county:510" \
+            "https://api.openaq.org/v3/locations?coordinates=39.29,-76.61&radius=20000&limit=5" \
+            "https://data.sensor.community/airrohr/v1/filter/area=39.29,-76.61,30" ; do
+            echo "=== $u"; curl -sS -m 40 -o /tmp/o -w "status %{http_code} size %{size_download}\n" "$u"; head -c 600 /tmp/o; echo; done
