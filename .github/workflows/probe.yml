@@ -1,5 +1,7 @@
 name: probe
 on: push
+permissions:
+  contents: write
 jobs:
   p:
     runs-on: ubuntu-latest
@@ -12,11 +14,6 @@ jobs:
       - run: python scripts/fetch_equity.py --force; python scripts/build_exposure.py; python scripts/fetch_context.py; python scripts/build_mos.py
         env:
           PYTHONPATH: scripts
-      - uses: actions/upload-artifact@v4
-        with:
-          name: data
-          path: |
-            data/mos.json
-            data/context.json
-            data/exposure.json
-            data/tracts.geojson
+      - run: |
+          git config user.name probe; git config user.email probe@users.noreply.github.com
+          git checkout -b probe-out; git add -f data; git commit -qm out; git push -f origin probe-out

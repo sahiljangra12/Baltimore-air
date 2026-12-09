@@ -14,7 +14,7 @@ def main():
     if os.path.exists(OUT) and time.time() - os.path.getmtime(OUT) < 30 * 86400 and "--force" not in sys.argv:
         print("tracts fresh, skipping"); return
     q = urllib.parse.urlencode(dict(where="STATE='24' AND COUNTY='510'", outFields="GEOID,BASENAME", returnGeometry="true",
-                                    outSR=4326, geometryPrecision=4, f="geojson"))
+                                    outSR=4326, geometryPrecision=4, maxAllowableOffset=0.0002, f="geojson"))
     g = get_json(f"https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/Tracts_Blocks/MapServer/0/query?{q}", timeout=120)
     places = {}
     rows = get_json("https://data.cdc.gov/resource/cwsq-ngmh.json?" + urllib.parse.urlencode(
@@ -31,7 +31,12 @@ def main():
                 inc = int(d["B19013_001E"]); pt = int(d["B17001_001E"]); pp = int(d["B17001_002E"])
                 acs[gid] = {"pop": int(d["B01003_001E"]), "income": inc if inc > 0 else None, "poverty": round(100 * pp / pt, 1) if pt > 0 else None}
             acs_year = yr; break
-        except Exception as e: print("acs", yr, e)
+        except Exception as e:
+            print("acs", yr, e)
+            try:
+                from common import http
+                print(http(f"https://api.census.gov/data/{yr}/acs/acs5?get=B01003_001E&for=tract:*&in=state:24%20county:510", tries=1)[:300])
+            except Exception as e2: print("acs raw", e2)
     feats = []
     for f in g["features"]:
         gid = f["properties"]["GEOID"]; p = places.get(gid, {}); a = acs.get(gid, {})
