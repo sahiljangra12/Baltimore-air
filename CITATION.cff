@@ -1,0 +1,11 @@
+cff-version: 1.2.0
+message: "If you use this work, please cite it as below."
+title: "Baltimore Air: real-time air quality and calibrated forecasts"
+authors:
+  - given-names: "Sahil"
+    affiliation: "Johns Hopkins University"
+date-released: "2026-12-21"
+url: "https://sahiljangra12.github.io/Baltimore-air/"
+repository-code: "https://github.com/sahiljangra12/Baltimore-air"
+license: MIT
+type: software
