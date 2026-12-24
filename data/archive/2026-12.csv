@@ -14527,3 +14527,178 @@ time_utc,aqsid,site,lat,lon,agency,pm25,pm25_aqi,o3,o3_aqi,no2,no2_aqi,pm10,pm10
 2026-12-24T10:00Z,840110010055,Bald Eagle,38.81853,-77.01039,District of Columbia - Department of Energy and Environment,1.6,9.0,38.0,34.0,,,,,,
 2026-12-24T10:00Z,840245105253,Lake Montebello,39.33746,-76.58905,Maryland Department of the Environment,1.0,10.0,,,4.4,4.0,,,,
 2026-12-24T10:00Z,840510590031,Northern VA Near Road,38.7684,-77.18347,Virginia Dept. of Environmental Quality,4.2,22.0,,,,,,,,
+2026-12-24T11:00Z,100031007,LUMS 2,39.5513,-75.732,Delaware Dept. of Natural Resources and Environment,1.8,14.0,35.0,32.0,,,,,,0.3
+2026-12-24T11:00Z,110010041,RIVER_Terrace,38.895683,-76.958089,District of Columbia - Department of Energy and Environment,3.3,13.0,28.0,27.0,3.4,3.0,,,,
+2026-12-24T11:00Z,110010043,McMillan Reservoir,38.921848,-77.013176,District of Columbia - Department of Energy and Environment,1.0,11.0,34.0,34.0,4.5,4.0,,,0.3,
+2026-12-24T11:00Z,110010050,TakomaRec,38.970101,-77.016715,District of Columbia - Department of Energy and Environment,,,32.0,33.0,3.6,3.0,,,,
+2026-12-24T11:00Z,110010051,DCNearRoad,38.894749,-76.953427,District of Columbia - Department of Energy and Environment,1.7,9.0,,,10.0,9.0,,,0.2,
+2026-12-24T11:00Z,240050009,Baltimore County Near Road,39.371679,-76.746814,Maryland Department of the Environment,,,,,3.5,3.0,,,,
+2026-12-24T11:00Z,240051007,Padonia,39.462002,-76.631599,Maryland Department of the Environment,-1.0,0.0,,,,,,,,
+2026-12-24T11:00Z,240053001,Essex,39.310833,-76.474444,Maryland Department of the Environment,0.7,4.0,38.0,33.0,2.9,2.0,1.0,1.0,,0.1
+2026-12-24T11:00Z,240150003,Fair Hill,39.701099,-75.860001,Maryland Department of the Environment,-1.0,0.0,,,,,,,,
+2026-12-24T11:00Z,240190004,Horn Point,38.5876,-76.1408,Maryland Department of the Environment,-4.0,0.0,38.0,33.0,,,,,,0.0
+2026-12-24T11:00Z,240251001,Edgewood,39.41,-76.2967,Maryland Department of the Environment,-2.0,0.0,,,,,,,,
+2026-12-24T11:00Z,240270006,Howard County Near Road,39.143197,-76.846192,Maryland Department of the Environment,7.0,31.0,,,,,,,0.2,
+2026-12-24T11:00Z,240290002,Millington,39.305199,-75.797203,Maryland Department of the Environment,1.0,10.0,,,,,,,,
+2026-12-24T11:00Z,240313001,Rockville,39.114399,-77.106903,Maryland Department of the Environment,-3.0,0.0,,,,,,,,
+2026-12-24T11:00Z,240330030,HU-Beltsville,39.055302,-76.878304,Maryland Department of the Environment,-5.0,0.0,31.0,31.0,2.0,2.0,,,0.0,0.4
+2026-12-24T11:00Z,420710007,Lancaster,40.0467,-76.2833,Pennsylvania Dept. of Environmental Protection,1.6,8.0,40.0,38.0,,,,,,
+2026-12-24T11:00Z,421330008,York,39.9653,-76.6994,Pennsylvania Dept. of Environmental Protection,1.7,8.0,25.0,23.0,,,,,,
+2026-12-24T11:00Z,421330011,York DW,39.8608,-76.4619,Pennsylvania Dept. of Environmental Protection,,,38.0,35.0,,,,,,
+2026-12-24T11:00Z,510130020,AURORA HILLS,38.8577,-77.05922,Virginia Dept. of Environmental Quality,,,28.0,26.0,6.5,6.0,,,0.2,
+2026-12-24T11:00Z,510590030,FRANCONIA,38.77335,-77.10468,Virginia Dept. of Environmental Quality,2.5,14.0,30.0,25.0,,,9.0,7.0,,0.0
+2026-12-24T11:00Z,511071005,ASHBURN,39.02473,-77.48925,Virginia Dept. of Environmental Quality,1.9,11.0,30.0,28.0,4.0,4.0,4.0,4.0,,
+2026-12-24T11:00Z,840110010053,King Greenleaf Rec Center,38.875161,-77.012816,District of Columbia - Department of Energy and Environment,5.0,21.0,,,,,,,,
+2026-12-24T11:00Z,840110010055,Bald Eagle,38.81853,-77.01039,District of Columbia - Department of Energy and Environment,2.2,11.0,36.0,32.0,,,,,,
+2026-12-24T11:00Z,840245105253,Lake Montebello,39.33746,-76.58905,Maryland Department of the Environment,-1.0,2.0,,,5.0,5.0,,,,
+2026-12-24T11:00Z,840510590031,Northern VA Near Road,38.7684,-77.18347,Virginia Dept. of Environmental Quality,4.4,23.0,,,,,,,,
+2026-12-24T12:00Z,100031007,LUMS 2,39.5513,-75.732,Delaware Dept. of Natural Resources and Environment,0.6,9.0,36.0,33.0,,,,,,0.3
+2026-12-24T12:00Z,110010041,RIVER_Terrace,38.895683,-76.958089,District of Columbia - Department of Energy and Environment,2.2,13.0,29.0,29.0,2.5,2.0,,,,
+2026-12-24T12:00Z,110010043,McMillan Reservoir,38.921848,-77.013176,District of Columbia - Department of Energy and Environment,1.0,8.0,32.0,34.0,6.9,6.0,,,0.3,
+2026-12-24T12:00Z,110010050,TakomaRec,38.970101,-77.016715,District of Columbia - Department of Energy and Environment,,,32.0,34.0,3.9,3.0,,,,
+2026-12-24T12:00Z,110010051,DCNearRoad,38.894749,-76.953427,District of Columbia - Department of Energy and Environment,0.6,6.0,,,10.8,9.0,,,0.2,
+2026-12-24T12:00Z,240050009,Baltimore County Near Road,39.371679,-76.746814,Maryland Department of the Environment,,,,,4.0,4.0,,,,
+2026-12-24T12:00Z,240051007,Padonia,39.462002,-76.631599,Maryland Department of the Environment,-2.0,0.0,,,,,,,,
+2026-12-24T12:00Z,240053001,Essex,39.310833,-76.474444,Maryland Department of the Environment,0.3,3.0,38.0,33.0,2.8,2.0,0.0,1.0,,0.1
+2026-12-24T12:00Z,240150003,Fair Hill,39.701099,-75.860001,Maryland Department of the Environment,-1.0,0.0,,,,,,,,
+2026-12-24T12:00Z,240190004,Horn Point,38.5876,-76.1408,Maryland Department of the Environment,-3.0,0.0,37.0,33.0,,,,,,0.1
+2026-12-24T12:00Z,240251001,Edgewood,39.41,-76.2967,Maryland Department of the Environment,-3.0,0.0,,,,,,,,
+2026-12-24T12:00Z,240270006,Howard County Near Road,39.143197,-76.846192,Maryland Department of the Environment,9.0,40.0,,,,,,,0.2,
+2026-12-24T12:00Z,240290002,Millington,39.305199,-75.797203,Maryland Department of the Environment,3.0,13.0,,,,,,,,
+2026-12-24T12:00Z,240313001,Rockville,39.114399,-77.106903,Maryland Department of the Environment,-3.0,0.0,,,,,,,,
+2026-12-24T12:00Z,240330030,HU-Beltsville,39.055302,-76.878304,Maryland Department of the Environment,-4.0,0.0,32.0,31.0,2.2,2.0,,,0.0,0.2
+2026-12-24T12:00Z,420710007,Lancaster,40.0467,-76.2833,Pennsylvania Dept. of Environmental Protection,1.6,8.0,38.0,38.0,,,,,,
+2026-12-24T12:00Z,421330008,York,39.9653,-76.6994,Pennsylvania Dept. of Environmental Protection,1.2,7.0,22.0,21.0,,,,,,
+2026-12-24T12:00Z,421330011,York DW,39.8608,-76.4619,Pennsylvania Dept. of Environmental Protection,,,37.0,35.0,,,,,,
+2026-12-24T12:00Z,510130020,AURORA HILLS,38.8577,-77.05922,Virginia Dept. of Environmental Quality,,,32.0,29.0,2.2,2.0,,,0.2,
+2026-12-24T12:00Z,510590030,FRANCONIA,38.77335,-77.10468,Virginia Dept. of Environmental Quality,2.6,14.0,30.0,27.0,,,9.0,7.0,,0.0
+2026-12-24T12:00Z,511071005,ASHBURN,39.02473,-77.48925,Virginia Dept. of Environmental Quality,1.7,10.0,29.0,26.0,3.4,3.0,5.0,4.0,,
+2026-12-24T12:00Z,840110010053,King Greenleaf Rec Center,38.875161,-77.012816,District of Columbia - Department of Energy and Environment,0.0,11.0,,,,,,,,
+2026-12-24T12:00Z,840110010055,Bald Eagle,38.81853,-77.01039,District of Columbia - Department of Energy and Environment,1.6,9.0,37.0,32.0,,,,,,
+2026-12-24T12:00Z,840245105253,Lake Montebello,39.33746,-76.58905,Maryland Department of the Environment,-1.0,0.0,,,7.7,7.0,,,,
+2026-12-24T12:00Z,840510590031,Northern VA Near Road,38.7684,-77.18347,Virginia Dept. of Environmental Quality,4.4,23.0,,,,,,,,
+2026-12-24T13:00Z,100031007,LUMS 2,39.5513,-75.732,Delaware Dept. of Natural Resources and Environment,0.4,6.0,37.0,34.0,,,,,,0.3
+2026-12-24T13:00Z,110010041,RIVER_Terrace,38.895683,-76.958089,District of Columbia - Department of Energy and Environment,2.7,14.0,27.0,28.0,4.3,4.0,,,,
+2026-12-24T13:00Z,110010043,McMillan Reservoir,38.921848,-77.013176,District of Columbia - Department of Energy and Environment,2.0,9.0,29.0,31.0,10.7,9.0,,,0.3,
+2026-12-24T13:00Z,110010050,TakomaRec,38.970101,-77.016715,District of Columbia - Department of Energy and Environment,,,33.0,33.0,2.7,2.0,,,,
+2026-12-24T13:00Z,110010051,DCNearRoad,38.894749,-76.953427,District of Columbia - Department of Energy and Environment,2.5,10.0,,,11.4,10.0,,,0.2,
+2026-12-24T13:00Z,240050009,Baltimore County Near Road,39.371679,-76.746814,Maryland Department of the Environment,,,,,3.8,3.0,,,,
+2026-12-24T13:00Z,240051007,Padonia,39.462002,-76.631599,Maryland Department of the Environment,-1.0,0.0,,,,,,,,
+2026-12-24T13:00Z,240053001,Essex,39.310833,-76.474444,Maryland Department of the Environment,0.5,3.0,37.0,32.0,4.8,4.0,0.0,0.0,,0.1
+2026-12-24T13:00Z,240150003,Fair Hill,39.701099,-75.860001,Maryland Department of the Environment,-1.0,0.0,,,,,,,,
+2026-12-24T13:00Z,240190004,Horn Point,38.5876,-76.1408,Maryland Department of the Environment,2.0,0.0,36.0,31.0,,,,,,0.0
+2026-12-24T13:00Z,240251001,Edgewood,39.41,-76.2967,Maryland Department of the Environment,-3.0,0.0,,,,,,,,
+2026-12-24T13:00Z,240270006,Howard County Near Road,39.143197,-76.846192,Maryland Department of the Environment,6.0,37.0,,,,,,,0.2,
+2026-12-24T13:00Z,240290002,Millington,39.305199,-75.797203,Maryland Department of the Environment,3.0,15.0,,,,,,,,
+2026-12-24T13:00Z,240313001,Rockville,39.114399,-77.106903,Maryland Department of the Environment,-2.0,0.0,,,,,,,,
+2026-12-24T13:00Z,240330030,HU-Beltsville,39.055302,-76.878304,Maryland Department of the Environment,-5.0,0.0,30.0,31.0,2.8,2.0,,,0.0,0.2
+2026-12-24T13:00Z,420710007,Lancaster,40.0467,-76.2833,Pennsylvania Dept. of Environmental Protection,1.5,8.0,37.0,36.0,,,,,,
+2026-12-24T13:00Z,421330008,York,39.9653,-76.6994,Pennsylvania Dept. of Environmental Protection,1.2,7.0,20.0,19.0,,,,,,
+2026-12-24T13:00Z,421330011,York DW,39.8608,-76.4619,Pennsylvania Dept. of Environmental Protection,,,37.0,35.0,,,,,,
+2026-12-24T13:00Z,510130020,AURORA HILLS,38.8577,-77.05922,Virginia Dept. of Environmental Quality,,,31.0,28.0,2.9,2.0,,,0.2,
+2026-12-24T13:00Z,510590030,FRANCONIA,38.77335,-77.10468,Virginia Dept. of Environmental Quality,2.3,13.0,30.0,27.0,,,7.0,7.0,,0.0
+2026-12-24T13:00Z,511071005,ASHBURN,39.02473,-77.48925,Virginia Dept. of Environmental Quality,1.7,9.0,27.0,27.0,4.4,4.0,4.0,4.0,,
+2026-12-24T13:00Z,840110010053,King Greenleaf Rec Center,38.875161,-77.012816,District of Columbia - Department of Energy and Environment,0.0,5.0,,,,,,,,
+2026-12-24T13:00Z,840110010055,Bald Eagle,38.81853,-77.01039,District of Columbia - Department of Energy and Environment,0.8,7.0,36.0,32.0,,,,,,
+2026-12-24T13:00Z,840245105253,Lake Montebello,39.33746,-76.58905,Maryland Department of the Environment,-1.0,0.0,,,6.2,6.0,,,,
+2026-12-24T13:00Z,840510590031,Northern VA Near Road,38.7684,-77.18347,Virginia Dept. of Environmental Quality,5.0,26.0,,,,,,,,
+2026-12-24T14:00Z,100031007,LUMS 2,39.5513,-75.732,Delaware Dept. of Natural Resources and Environment,1.0,6.0,35.0,34.0,,,,,,0.3
+2026-12-24T14:00Z,110010041,RIVER_Terrace,38.895683,-76.958089,District of Columbia - Department of Energy and Environment,3.4,16.0,28.0,27.0,2.4,2.0,,,,
+2026-12-24T14:00Z,110010043,McMillan Reservoir,38.921848,-77.013176,District of Columbia - Department of Energy and Environment,-1.0,2.0,31.0,31.0,6.7,6.0,,,0.3,
+2026-12-24T14:00Z,110010050,TakomaRec,38.970101,-77.016715,District of Columbia - Department of Energy and Environment,,,32.0,31.0,2.5,2.0,,,,
+2026-12-24T14:00Z,110010051,DCNearRoad,38.894749,-76.953427,District of Columbia - Department of Energy and Environment,5.7,21.0,,,11.7,10.0,,,0.3,
+2026-12-24T14:00Z,240050009,Baltimore County Near Road,39.371679,-76.746814,Maryland Department of the Environment,,,,,5.2,5.0,,,,
+2026-12-24T14:00Z,240051007,Padonia,39.462002,-76.631599,Maryland Department of the Environment,-2.0,0.0,,,,,,,,
+2026-12-24T14:00Z,240053001,Essex,39.310833,-76.474444,Maryland Department of the Environment,0.7,3.0,34.0,31.0,5.9,5.0,1.0,1.0,,0.1
+2026-12-24T14:00Z,240150003,Fair Hill,39.701099,-75.860001,Maryland Department of the Environment,-3.0,0.0,,,,,,,,
+2026-12-24T14:00Z,240190004,Horn Point,38.5876,-76.1408,Maryland Department of the Environment,0.0,0.0,34.0,31.0,,,,,,0.1
+2026-12-24T14:00Z,240251001,Edgewood,39.41,-76.2967,Maryland Department of the Environment,-2.0,0.0,,,,,,,,
+2026-12-24T14:00Z,240270006,Howard County Near Road,39.143197,-76.846192,Maryland Department of the Environment,3.0,27.0,,,,,,,0.3,
+2026-12-24T14:00Z,240290002,Millington,39.305199,-75.797203,Maryland Department of the Environment,2.0,13.0,,,,,,,,
+2026-12-24T14:00Z,240313001,Rockville,39.114399,-77.106903,Maryland Department of the Environment,-3.0,0.0,,,,,,,,
+2026-12-24T14:00Z,240330030,HU-Beltsville,39.055302,-76.878304,Maryland Department of the Environment,-3.0,0.0,27.0,28.0,3.6,3.0,,,0.0,0.1
+2026-12-24T14:00Z,420710007,Lancaster,40.0467,-76.2833,Pennsylvania Dept. of Environmental Protection,1.1,7.0,35.0,34.0,,,,,,
+2026-12-24T14:00Z,421330008,York,39.9653,-76.6994,Pennsylvania Dept. of Environmental Protection,1.0,6.0,19.0,19.0,,,,,,
+2026-12-24T14:00Z,421330011,York DW,39.8608,-76.4619,Pennsylvania Dept. of Environmental Protection,,,36.0,33.0,,,,,,
+2026-12-24T14:00Z,510130020,AURORA HILLS,38.8577,-77.05922,Virginia Dept. of Environmental Quality,,,30.0,28.0,2.2,2.0,,,0.2,
+2026-12-24T14:00Z,510590030,FRANCONIA,38.77335,-77.10468,Virginia Dept. of Environmental Quality,2.8,14.0,28.0,26.0,,,8.0,7.0,,0.0
+2026-12-24T14:00Z,511071005,ASHBURN,39.02473,-77.48925,Virginia Dept. of Environmental Quality,2.2,11.0,23.0,20.0,8.1,8.0,5.0,5.0,,
+2026-12-24T14:00Z,840110010053,King Greenleaf Rec Center,38.875161,-77.012816,District of Columbia - Department of Energy and Environment,2.0,8.0,,,,,,,,
+2026-12-24T14:00Z,840110010055,Bald Eagle,38.81853,-77.01039,District of Columbia - Department of Energy and Environment,1.5,7.0,35.0,31.0,,,,,,
+2026-12-24T14:00Z,840245105253,Lake Montebello,39.33746,-76.58905,Maryland Department of the Environment,-1.0,0.0,,,6.7,6.0,,,,
+2026-12-24T14:00Z,840510590031,Northern VA Near Road,38.7684,-77.18347,Virginia Dept. of Environmental Quality,4.7,26.0,,,,,,,,
+2026-12-24T15:00Z,100031007,LUMS 2,39.5513,-75.732,Delaware Dept. of Natural Resources and Environment,1.6,7.0,34.0,35.0,,,,,,0.3
+2026-12-24T15:00Z,110010041,RIVER_Terrace,38.895683,-76.958089,District of Columbia - Department of Energy and Environment,0.2,8.0,27.0,29.0,2.1,2.0,,,,
+2026-12-24T15:00Z,110010043,McMillan Reservoir,38.921848,-77.013176,District of Columbia - Department of Energy and Environment,1.0,3.0,32.0,30.0,4.8,4.0,,,0.3,
+2026-12-24T15:00Z,110010050,TakomaRec,38.970101,-77.016715,District of Columbia - Department of Energy and Environment,,,31.0,29.0,2.4,2.0,,,,
+2026-12-24T15:00Z,110010051,DCNearRoad,38.894749,-76.953427,District of Columbia - Department of Energy and Environment,1.2,13.0,,,10.0,9.0,,,0.3,
+2026-12-24T15:00Z,240050009,Baltimore County Near Road,39.371679,-76.746814,Maryland Department of the Environment,,,,,7.4,7.0,,,,
+2026-12-24T15:00Z,240051007,Padonia,39.462002,-76.631599,Maryland Department of the Environment,-2.0,0.0,,,,,,,,
+2026-12-24T15:00Z,240053001,Essex,39.310833,-76.474444,Maryland Department of the Environment,0.8,4.0,30.0,28.0,8.0,8.0,1.0,1.0,,0.1
+2026-12-24T15:00Z,240150003,Fair Hill,39.701099,-75.860001,Maryland Department of the Environment,-4.0,0.0,,,,,,,,
+2026-12-24T15:00Z,240190004,Horn Point,38.5876,-76.1408,Maryland Department of the Environment,-1.0,0.0,33.0,31.0,,,,,,0.1
+2026-12-24T15:00Z,240251001,Edgewood,39.41,-76.2967,Maryland Department of the Environment,0.0,0.0,,,,,,,,
+2026-12-24T15:00Z,240270006,Howard County Near Road,39.143197,-76.846192,Maryland Department of the Environment,3.0,22.0,,,,,,,0.3,
+2026-12-24T15:00Z,240290002,Millington,39.305199,-75.797203,Maryland Department of the Environment,2.0,12.0,,,,,,,,
+2026-12-24T15:00Z,240313001,Rockville,39.114399,-77.106903,Maryland Department of the Environment,-4.0,0.0,,,,,,,,
+2026-12-24T15:00Z,240330030,HU-Beltsville,39.055302,-76.878304,Maryland Department of the Environment,-5.0,0.0,29.0,28.0,3.2,3.0,,,0.0,0.2
+2026-12-24T15:00Z,420710007,Lancaster,40.0467,-76.2833,Pennsylvania Dept. of Environmental Protection,1.5,8.0,35.0,36.0,,,,,,
+2026-12-24T15:00Z,421330008,York,39.9653,-76.6994,Pennsylvania Dept. of Environmental Protection,1.7,8.0,15.0,16.0,,,,,,
+2026-12-24T15:00Z,421330011,York DW,39.8608,-76.4619,Pennsylvania Dept. of Environmental Protection,,,34.0,31.0,,,,,,
+2026-12-24T15:00Z,510130020,AURORA HILLS,38.8577,-77.05922,Virginia Dept. of Environmental Quality,,,29.0,27.0,2.0,2.0,,,0.2,
+2026-12-24T15:00Z,510590030,FRANCONIA,38.77335,-77.10468,Virginia Dept. of Environmental Quality,2.8,15.0,26.0,25.0,,,8.0,7.0,,0.0
+2026-12-24T15:00Z,511071005,ASHBURN,39.02473,-77.48925,Virginia Dept. of Environmental Quality,2.5,12.0,28.0,23.0,2.1,2.0,5.0,5.0,,
+2026-12-24T15:00Z,840110010053,King Greenleaf Rec Center,38.875161,-77.012816,District of Columbia - Department of Energy and Environment,2.0,9.0,,,,,,,,
+2026-12-24T15:00Z,840110010055,Bald Eagle,38.81853,-77.01039,District of Columbia - Department of Energy and Environment,2.4,10.0,35.0,31.0,,,,,,
+2026-12-24T15:00Z,840245105253,Lake Montebello,39.33746,-76.58905,Maryland Department of the Environment,2.0,3.0,,,10.0,9.0,,,,
+2026-12-24T15:00Z,840510590031,Northern VA Near Road,38.7684,-77.18347,Virginia Dept. of Environmental Quality,3.1,21.0,,,,,,,,
+2026-12-24T16:00Z,100031007,LUMS 2,39.5513,-75.732,Delaware Dept. of Natural Resources and Environment,1.6,8.0,32.0,33.0,,,,,,0.3
+2026-12-24T16:00Z,110010041,RIVER_Terrace,38.895683,-76.958089,District of Columbia - Department of Energy and Environment,-3.7,0.0,26.0,27.0,1.9,1.0,,,,
+2026-12-24T16:00Z,110010043,McMillan Reservoir,38.921848,-77.013176,District of Columbia - Department of Energy and Environment,-1.0,0.0,30.0,29.0,4.7,4.0,,,0.3,
+2026-12-24T16:00Z,110010050,TakomaRec,38.970101,-77.016715,District of Columbia - Department of Energy and Environment,,,31.0,29.0,1.9,1.0,,,,
+2026-12-24T16:00Z,110010051,DCNearRoad,38.894749,-76.953427,District of Columbia - Department of Energy and Environment,-2.0,1.0,,,10.9,9.0,,,0.3,
+2026-12-24T16:00Z,240050009,Baltimore County Near Road,39.371679,-76.746814,Maryland Department of the Environment,,,,,8.9,8.0,,,,
+2026-12-24T16:00Z,240051007,Padonia,39.462002,-76.631599,Maryland Department of the Environment,-1.0,0.0,,,,,,,,
+2026-12-24T16:00Z,240053001,Essex,39.310833,-76.474444,Maryland Department of the Environment,0.8,4.0,29.0,27.0,7.3,7.0,2.0,1.0,,0.1
+2026-12-24T16:00Z,240150003,Fair Hill,39.701099,-75.860001,Maryland Department of the Environment,-4.0,0.0,,,,,,,,
+2026-12-24T16:00Z,240190004,Horn Point,38.5876,-76.1408,Maryland Department of the Environment,-1.0,0.0,32.0,30.0,,,,,,0.1
+2026-12-24T16:00Z,240251001,Edgewood,39.41,-76.2967,Maryland Department of the Environment,0.0,0.0,,,,,,,,
+2026-12-24T16:00Z,240270006,Howard County Near Road,39.143197,-76.846192,Maryland Department of the Environment,4.0,22.0,,,,,,,0.3,
+2026-12-24T16:00Z,240290002,Millington,39.305199,-75.797203,Maryland Department of the Environment,0.0,6.0,,,,,,,,
+2026-12-24T16:00Z,240313001,Rockville,39.114399,-77.106903,Maryland Department of the Environment,-4.0,0.0,,,,,,,,
+2026-12-24T16:00Z,240330030,HU-Beltsville,39.055302,-76.878304,Maryland Department of the Environment,-3.0,0.0,27.0,24.0,2.9,2.0,,,0.0,0.2
+2026-12-24T16:00Z,420710007,Lancaster,40.0467,-76.2833,Pennsylvania Dept. of Environmental Protection,2.5,11.0,35.0,33.0,,,,,,
+2026-12-24T16:00Z,421330008,York,39.9653,-76.6994,Pennsylvania Dept. of Environmental Protection,2.1,9.0,15.0,16.0,,,,,,
+2026-12-24T16:00Z,421330011,York DW,39.8608,-76.4619,Pennsylvania Dept. of Environmental Protection,,,33.0,31.0,,,,,,
+2026-12-24T16:00Z,510130020,AURORA HILLS,38.8577,-77.05922,Virginia Dept. of Environmental Quality,,,28.0,26.0,2.5,2.0,,,0.2,
+2026-12-24T16:00Z,510590030,FRANCONIA,38.77335,-77.10468,Virginia Dept. of Environmental Quality,2.8,15.0,24.0,22.0,,,9.0,8.0,,0.0
+2026-12-24T16:00Z,511071005,ASHBURN,39.02473,-77.48925,Virginia Dept. of Environmental Quality,2.3,12.0,28.0,23.0,1.4,1.0,6.0,5.0,,
+2026-12-24T16:00Z,840110010053,King Greenleaf Rec Center,38.875161,-77.012816,District of Columbia - Department of Energy and Environment,0.0,4.0,,,,,,,,
+2026-12-24T16:00Z,840110010055,Bald Eagle,38.81853,-77.01039,District of Columbia - Department of Energy and Environment,-0.1,4.0,34.0,31.0,,,,,,
+2026-12-24T16:00Z,840245105253,Lake Montebello,39.33746,-76.58905,Maryland Department of the Environment,0.0,1.0,,,9.9,8.0,,,,
+2026-12-24T16:00Z,840510590031,Northern VA Near Road,38.7684,-77.18347,Virginia Dept. of Environmental Quality,3.6,21.0,,,,,,,,
+2026-12-24T17:00Z,100031007,LUMS 2,39.5513,-75.732,Delaware Dept. of Natural Resources and Environment,1.6,8.0,32.0,32.0,,,,,,0.3
+2026-12-24T17:00Z,110010041,RIVER_Terrace,38.895683,-76.958089,District of Columbia - Department of Energy and Environment,-3.7,0.0,26.0,24.0,2.3,2.0,,,,
+2026-12-24T17:00Z,110010043,McMillan Reservoir,38.921848,-77.013176,District of Columbia - Department of Energy and Environment,3.0,8.0,29.0,29.0,5.0,5.0,,,0.3,
+2026-12-24T17:00Z,110010050,TakomaRec,38.970101,-77.016715,District of Columbia - Department of Energy and Environment,,,29.0,29.0,3.0,3.0,,,,
+2026-12-24T17:00Z,110010051,DCNearRoad,38.894749,-76.953427,District of Columbia - Department of Energy and Environment,5.3,15.0,,,9.5,8.0,,,0.3,
+2026-12-24T17:00Z,240050009,Baltimore County Near Road,39.371679,-76.746814,Maryland Department of the Environment,,,,,8.5,8.0,,,,
+2026-12-24T17:00Z,240051007,Padonia,39.462002,-76.631599,Maryland Department of the Environment,-1.0,0.0,,,,,,,,
+2026-12-24T17:00Z,240053001,Essex,39.310833,-76.474444,Maryland Department of the Environment,0.5,3.0,30.0,28.0,5.2,5.0,0.0,1.0,,0.1
+2026-12-24T17:00Z,240150003,Fair Hill,39.701099,-75.860001,Maryland Department of the Environment,-3.0,0.0,,,,,,,,
+2026-12-24T17:00Z,240190004,Horn Point,38.5876,-76.1408,Maryland Department of the Environment,-3.0,0.0,31.0,28.0,,,,,,0.0
+2026-12-24T17:00Z,240251001,Edgewood,39.41,-76.2967,Maryland Department of the Environment,-1.0,0.0,,,,,,,,
+2026-12-24T17:00Z,240270006,Howard County Near Road,39.143197,-76.846192,Maryland Department of the Environment,2.0,16.0,,,,,,,0.3,
+2026-12-24T17:00Z,240290002,Millington,39.305199,-75.797203,Maryland Department of the Environment,-1.0,0.0,,,,,,,,
+2026-12-24T17:00Z,240313001,Rockville,39.114399,-77.106903,Maryland Department of the Environment,-3.0,0.0,,,,,,,,
+2026-12-24T17:00Z,240330030,HU-Beltsville,39.055302,-76.878304,Maryland Department of the Environment,-4.0,0.0,26.0,23.0,3.2,3.0,,,0.0,0.2
+2026-12-24T17:00Z,420710007,Lancaster,40.0467,-76.2833,Pennsylvania Dept. of Environmental Protection,1.5,9.0,33.0,31.0,,,,,,
+2026-12-24T17:00Z,421330008,York,39.9653,-76.6994,Pennsylvania Dept. of Environmental Protection,1.9,10.0,16.0,17.0,,,,,,
+2026-12-24T17:00Z,421330011,York DW,39.8608,-76.4619,Pennsylvania Dept. of Environmental Protection,,,32.0,31.0,,,,,,
+2026-12-24T17:00Z,510130020,AURORA HILLS,38.8577,-77.05922,Virginia Dept. of Environmental Quality,,,27.0,25.0,3.0,3.0,,,0.2,
+2026-12-24T17:00Z,510590030,FRANCONIA,38.77335,-77.10468,Virginia Dept. of Environmental Quality,3.0,16.0,24.0,22.0,,,8.0,7.0,,0.0
+2026-12-24T17:00Z,511071005,ASHBURN,39.02473,-77.48925,Virginia Dept. of Environmental Quality,2.3,12.0,28.0,26.0,1.6,1.0,5.0,5.0,,
+2026-12-24T17:00Z,840110010053,King Greenleaf Rec Center,38.875161,-77.012816,District of Columbia - Department of Energy and Environment,4.0,13.0,,,,,,,,
+2026-12-24T17:00Z,840110010055,Bald Eagle,38.81853,-77.01039,District of Columbia - Department of Energy and Environment,4.2,14.0,32.0,31.0,,,,,,
+2026-12-24T17:00Z,840245105253,Lake Montebello,39.33746,-76.58905,Maryland Department of the Environment,1.0,3.0,,,7.6,7.0,,,,
+2026-12-24T17:00Z,840510590031,Northern VA Near Road,38.7684,-77.18347,Virginia Dept. of Environmental Quality,3.5,21.0,,,,,,,,
