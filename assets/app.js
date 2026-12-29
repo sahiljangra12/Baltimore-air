@@ -192,8 +192,12 @@ function stnAQI(st, i, metric = 'aqi') {
 }
 function latestOf(st, key, from, back = 3) { for (let i = from; i >= Math.max(0, from - back); i--) { const v = key === 'aqi' ? stnAQI(st, i) : sv(st, key, i); if (v != null) return { v, i }; } return null; }
 function byDistance() { return S.mon ? S.mon.stations.map(s => ({ s, d: km(S.loc.lat, S.loc.lon, s.lat, s.lon) })).sort((a, b) => a.d - b.d) : []; }
+// In very clean air an hourly instrument can read slightly below zero: that is noise around zero, not negative pollution.
+// Readouts show 0 and say so; the charts, the statistics and the downloads keep the value as reported.
+const floor0 = v => (v < 0 ? { v: 0, raw: v } : { v });
+const minus = v => String(v).replace('-', '−');
 function nearestWith(key) {
-  for (const { s, d } of byDistance()) { const r = latestOf(s, key, S.mon.latestIdx); if (r) return { s, d, ...r }; }
+  for (const { s, d } of byDistance()) { const r = latestOf(s, key, S.mon.latestIdx); if (r) return { s, d, i: r.i, ...floor0(r.v) }; }
   return null;
 }
 
@@ -224,7 +228,7 @@ function updateHero(a, dom, src) {
   // pollutant readouts: nearest monitor if available, else model
   const ro = (id, P, monKey) => {
     let v = null, note = P.unit;
-    if (S.mon && src === 'mon') { const r = nearestWith(monKey); if (r) { v = r.v; note = `${P.unit} · ${r.s.name}`; } }
+    if (S.mon && src === 'mon') { const r = nearestWith(monKey); if (r) { v = r.v; note = `${P.unit} · ${r.raw == null ? r.s.name : `monitor read ${minus(r.raw)}`}`; } }
     if (v == null && S.air) { v = conv(P, S.air.current[P.k]); note = `${P.unit} · model`; }
     const el = $('#' + id); if (v != null) countUp(el, v, 900, (String(v).split('.')[1] || '').length); else el.textContent = '–';
     $('#' + id + 'S').textContent = note;
@@ -381,7 +385,7 @@ function renderNow() {
       const P = polBy(k), r = nearestWith(P.mon);
       if (!r) { tiles.push({ P, v: null }); continue; }
       const a = subAQI(r.s, P.mon, r.i);
-      tiles.push({ P, v: r.v, a, note: `${r.s.name} · ${r.d.toFixed(0)} km` });
+      tiles.push({ P, v: r.v, a, note: `${r.raw == null ? '' : `Near zero, monitor read ${minus(r.raw)} · `}${r.s.name} · ${r.d.toFixed(0)} km` });
       if (a != null && ['pm25', 'o3', 'no2', 'pm10'].includes(P.mon) && (overall == null || a > overall)) { overall = a; dom = P; }
     }
     label = `Measured by the nearest monitors, hour ending ${fmtFull.format(S.mon.t[S.mon.latestIdx] + 3600e3)}${dom ? ` · driven by <b style="display:inline;color:var(--text);text-transform:none;letter-spacing:0;font-size:inherit">${dom.lab}</b>` : ''}`;
@@ -537,7 +541,7 @@ function selectStation(st) {
   S.selStn = st;
   const i = S.tIdx;
   const rows = [['pm25', 'PM2.5', 'µg/m³'], ['o3', 'O₃', 'ppb'], ['no2', 'NO₂', 'ppb'], ['pm10', 'PM10', 'µg/m³'], ['co', 'CO', 'ppm'], ['so2', 'SO₂', 'ppb']]
-    .filter(([k]) => st.series[k]).map(([k, l, u]) => { const v = sv(st, k, i), a = subAQI(st, k, i); return `<tr><td>${l}</td><td class="mono">${v ?? '–'} <span class="muted">${u}</span></td><td><span class="chip" style="background:${col(a)};color:${ink(col(a))}">${a ?? '–'}</span></td></tr>`; }).join('');
+    .filter(([k]) => st.series[k]).map(([k, l, u]) => { const v = sv(st, k, i), a = subAQI(st, k, i); return `<tr><td>${l}</td><td class="mono"${v < 0 ? ` title="Near zero: the monitor read ${minus(v)}"` : ''}>${v == null ? '–' : Math.max(0, v)} <span class="muted">${u}</span></td><td><span class="chip" style="background:${col(a)};color:${ink(col(a))}">${a ?? '–'}</span></td></tr>`; }).join('');
   if (map) { new maplibregl.Popup({ maxWidth: '290px', offset: 14 }).setLngLat([st.lon, st.lat]).setHTML(`<b>${esc(st.name)}</b><div class="muted" style="font-size:11.5px">${esc(st.agency)} · AQS ${esc(st.id)}</div><div class="muted" style="font-size:11.5px;margin-bottom:6px">${fmtFull.format(S.mon.t[i])}</div><table style="width:100%;font-size:12.5px">${rows}</table>`).addTo(map); }
   $('#stnPanel').innerHTML = `<label class="t">${esc(st.name)} · 7 days</label><div class="chart-box short" style="height:220px"><canvas id="stnChart"></canvas></div>`;
   const T = theme(), t = S.mon.t;
