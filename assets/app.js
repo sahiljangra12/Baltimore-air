@@ -201,7 +201,8 @@ function nearestWith(key) {
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 function countUp(el, to, dur = 1100, dp = 0) {
   if (!el || to == null || isNaN(to)) return;
-  if (RM) { el.textContent = (+to).toFixed(dp); return; }
+  // the first value counts up; later ones roll digit by digit (lab-motion.js) instead of starting again from zero
+  if (RM || (window.LabMotion && /\d/.test(el.textContent))) { const s = (+to).toFixed(dp); if (el.textContent !== s) el.textContent = s; return; }
   const t0 = performance.now(), from = 0;
   const step = now => { const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3); el.textContent = (from + (to - from) * e).toFixed(dp); if (k < 1) requestAnimationFrame(step); };
   requestAnimationFrame(step);
