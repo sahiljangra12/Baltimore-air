@@ -350,3 +350,4 @@ blockquote,q,.quote{hanging-punctuation:first last}
 mark{padding:.06em .22em;margin-inline:-.22em;border-radius:.22em;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 :where(a,button,input,select,textarea,summary,[tabindex]):where(:focus-visible){outline:2px solid currentColor;outline-offset:3px}
 .btn{white-space:nowrap}@media (max-width:760px){.seg-wrap .btn{flex:1 1 auto}}
+button:focus-visible,summary:focus-visible,a:focus-visible,.maplibregl-ctrl button:focus-visible,.mt-row:focus-visible{outline:2px solid var(--accent)!important;outline-offset:2px}.mt-row:focus-visible,.maplibregl-ctrl button:focus-visible{outline-offset:-2px}

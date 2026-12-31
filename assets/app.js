@@ -405,7 +405,7 @@ function renderNow() {
       <div class="lab"><span>${P.lab} <span class="hide-sm" style="color:var(--faint)">${P.name}</span></span><span class="mono" style="color:${col(a)}">${a ?? '–'}</span></div>
       <div class="num"><span class="cu" data-to="${v ?? ''}" data-dp="${v == null ? 0 : (String(v).split('.')[1] || '').length}">${v ?? '–'}</span><small>${v == null ? 'no data' : P.unit}</small></div>
       <div class="bar"><i style="width:${a == null ? 0 : Math.min(100, a / 2)}%;background:${col(a)}"></i></div>
-      <div class="muted" style="font-size:11px;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(note || '—')}</div>
+      <div class="muted" style="font-size:12px;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(note || '—')}</div>
     </div>`).join('');
   $$('#tiles .cu').forEach(e => { if (e.dataset.to !== '') countUp(e, +e.dataset.to, 900, +e.dataset.dp); });
   if (S.wx) {
